@@ -116,6 +116,49 @@ describe('Online store purchase flow (e2e)', () => {
       .expect(204);
   });
 
+  it('exposes non-active products to admins but hides them from the public catalog', async () => {
+    const draft = await request(server())
+      .post('/api/v1/admin/products')
+      .set('Authorization', auth(adminToken))
+      .send({
+        categoryId,
+        name: 'Draft Notebook',
+        description: 'Hidden',
+        priceMinor: 5000,
+        status: 'DRAFT',
+      })
+      .expect(201);
+    const draftId = (draft.body as { id: string }).id;
+
+    const adminList = await request(server())
+      .get('/api/v1/admin/products?page=1&limit=100')
+      .set('Authorization', auth(adminToken))
+      .expect(200);
+    const adminItems = (adminList.body as { items: { id: string }[] }).items;
+    expect(adminItems.some((item) => item.id === draftId)).toBe(true);
+
+    const adminGet = await request(server())
+      .get(`/api/v1/admin/products/${draftId}`)
+      .set('Authorization', auth(adminToken))
+      .expect(200);
+    expect((adminGet.body as { status: string }).status).toBe('DRAFT');
+
+    const publicList = await request(server())
+      .get('/api/v1/products?page=1&limit=100')
+      .expect(200);
+    const publicItems = (publicList.body as { items: { id: string }[] }).items;
+    expect(publicItems.some((item) => item.id === draftId)).toBe(false);
+
+    await request(server())
+      .get(`/api/v1/products/${draftId}`)
+      .expect(404);
+
+    await request(server())
+      .get('/api/v1/admin/products')
+      .set('Authorization', auth(customerToken))
+      .expect(403);
+  });
+
   it('adds to cart and places an order that reserves stock', async () => {
     const cart = await request(server())
       .post('/api/v1/cart/items')

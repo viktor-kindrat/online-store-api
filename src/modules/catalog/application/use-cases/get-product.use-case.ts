@@ -28,6 +28,10 @@ import {
   type ProductDetailView,
 } from '../results/catalog-views.js';
 
+export interface GetProductOptions {
+  allowAnyStatus?: boolean;
+}
+
 @Injectable()
 export class GetProductUseCase {
   constructor(
@@ -41,9 +45,15 @@ export class GetProductUseCase {
     private readonly mediaUrls: MediaUrlResolver,
   ) {}
 
-  async execute(id: string): Promise<ProductDetailView> {
+  async execute(
+    id: string,
+    options: GetProductOptions = {},
+  ): Promise<ProductDetailView> {
     const product = await this.products.findById(id);
-    if (!product || product.status !== 'ACTIVE') {
+    if (!product) {
+      throw new ProductNotFoundError();
+    }
+    if (!options.allowAnyStatus && product.status !== 'ACTIVE') {
       throw new ProductNotFoundError();
     }
     const images = await this.images.findByProduct(id);

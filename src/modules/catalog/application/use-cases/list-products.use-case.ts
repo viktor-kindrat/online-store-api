@@ -31,6 +31,10 @@ export interface ListProductsQuery {
   sortOrder?: ProductListFilter['sortOrder'];
 }
 
+export interface ListProductsOptions {
+  includeAllStatuses?: boolean;
+}
+
 @Injectable()
 export class ListProductsUseCase {
   constructor(
@@ -41,12 +45,17 @@ export class ListProductsUseCase {
     private readonly mediaUrls: MediaUrlResolver,
   ) {}
 
-  async execute(query: ListProductsQuery): Promise<PaginatedResult<ProductView>> {
+  async execute(
+    query: ListProductsQuery,
+    options: ListProductsOptions = {},
+  ): Promise<PaginatedResult<ProductView>> {
     const filter: ProductListFilter = {
       page: query.page,
       limit: query.limit,
-      status: 'ACTIVE',
     };
+    if (!options.includeAllStatuses) {
+      filter.status = 'ACTIVE';
+    }
     if (query.categoryId !== undefined) {
       filter.categoryId = query.categoryId;
     }
