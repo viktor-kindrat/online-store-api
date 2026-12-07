@@ -12,6 +12,12 @@ import { PRODUCT_REPOSITORY } from './application/ports/product.repository.port.
 import { STORAGE_PORT } from './application/ports/storage.port.js';
 import { CATALOG_READER } from './public/catalog-reader.port.js';
 import { CatalogReaderAdapter } from './infrastructure/catalog-reader.adapter.js';
+import { CacheInvalidationObserver } from './application/events/cache-invalidation.observer.js';
+import {
+  CATALOG_CHANGED_OBSERVERS,
+  type CatalogChangedObserver,
+} from './application/events/catalog-changed.event.js';
+import { CatalogChangedPublisher } from './application/events/catalog-changed.publisher.js';
 import { AddProductImageUseCase } from './application/use-cases/add-product-image.use-case.js';
 import { ArchiveProductUseCase } from './application/use-cases/archive-product.use-case.js';
 import { CreateCategoryUseCase } from './application/use-cases/create-category.use-case.js';
@@ -82,6 +88,15 @@ import { ProductsController } from './presentation/http/products.controller.js';
     GetProductImageUseCase,
     UploadMediaUseCase,
     GetMediaAssetUseCase,
+    CatalogChangedPublisher,
+    CacheInvalidationObserver,
+    {
+      provide: CATALOG_CHANGED_OBSERVERS,
+      useFactory: (
+        invalidation: CacheInvalidationObserver,
+      ): CatalogChangedObserver[] => [invalidation],
+      inject: [CacheInvalidationObserver],
+    },
     { provide: PRODUCT_REPOSITORY, useClass: TypeOrmProductRepository },
     { provide: CATEGORY_REPOSITORY, useClass: TypeOrmCategoryRepository },
     {

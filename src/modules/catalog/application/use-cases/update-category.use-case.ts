@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CategoryNotFoundError } from '../../domain/errors/category-not-found.error.js';
 import { CategorySlugTakenError } from '../../domain/errors/category-slug-taken.error.js';
+import { CatalogChangedPublisher } from '../events/catalog-changed.publisher.js';
 import {
   CATEGORY_REPOSITORY,
   type CategoryRepository,
@@ -17,6 +18,7 @@ export class UpdateCategoryUseCase {
   constructor(
     @Inject(CATEGORY_REPOSITORY)
     private readonly categories: CategoryRepository,
+    private readonly catalogChanged: CatalogChangedPublisher,
   ) {}
 
   async execute(
@@ -38,6 +40,7 @@ export class UpdateCategoryUseCase {
       category.rename(command.name);
     }
     await this.categories.save(category);
+    await this.catalogChanged.publish({ kind: 'category' });
     return toCategoryView(category);
   }
 }

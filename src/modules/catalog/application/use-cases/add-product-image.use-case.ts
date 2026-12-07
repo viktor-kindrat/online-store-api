@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { ProductImage } from '../../domain/entities/product-image.js';
 import { InvalidProductImageError } from '../../domain/errors/invalid-product-image.error.js';
 import { ProductNotFoundError } from '../../domain/errors/product-not-found.error.js';
+import { CatalogChangedPublisher } from '../events/catalog-changed.publisher.js';
 import {
   PRODUCT_REPOSITORY,
   type ProductRepository,
@@ -46,6 +47,7 @@ export class AddProductImageUseCase {
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
     @Inject(MEDIA_URL_RESOLVER)
     private readonly mediaUrls: MediaUrlResolver,
+    private readonly catalogChanged: CatalogChangedPublisher,
   ) {}
 
   async execute(command: AddProductImageCommand): Promise<ProductImageView> {
@@ -62,6 +64,7 @@ export class AddProductImageUseCase {
     const sortOrder = await this.images.countByProduct(command.productId);
     const image = ProductImage.create(command.productId, objectKey, sortOrder);
     await this.images.save(image);
+    await this.catalogChanged.publish({ kind: 'product' });
     return toProductImageView(
       image,
       this.mediaUrls.resolve(image.objectKey, mediaUrlForImage(image.id)),

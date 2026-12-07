@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ProductNotFoundError } from '../../domain/errors/product-not-found.error.js';
+import { CatalogChangedPublisher } from '../events/catalog-changed.publisher.js';
 import {
   PRODUCT_REPOSITORY,
   type ProductRepository,
@@ -9,6 +10,7 @@ import {
 export class ArchiveProductUseCase {
   constructor(
     @Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository,
+    private readonly catalogChanged: CatalogChangedPublisher,
   ) {}
 
   async execute(id: string): Promise<void> {
@@ -18,5 +20,6 @@ export class ArchiveProductUseCase {
     }
     product.archive();
     await this.products.save(product);
+    await this.catalogChanged.publish({ kind: 'product' });
   }
 }

@@ -1,8 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  CACHE_STORE,
+  type CacheStore,
+} from '../../../../infrastructure/cache/cache.port.js';
+import type { Env } from '../../../../infrastructure/config/env.schema.js';
 import {
   buildPaginatedResult,
   type PaginatedResult,
 } from '../../../../shared/application/pagination.js';
+import {
+  CATALOG_PRODUCTS_GENERATION_KEY,
+  productListCacheKey,
+} from '../events/catalog-cache-keys.js';
 import {
   MEDIA_URL_RESOLVER,
   type MediaUrlResolver,
@@ -43,6 +53,8 @@ export class ListProductsUseCase {
     private readonly images: ProductImageRepository,
     @Inject(MEDIA_URL_RESOLVER)
     private readonly mediaUrls: MediaUrlResolver,
+    @Inject(CACHE_STORE) private readonly cache: CacheStore,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   async execute(
@@ -68,6 +80,15 @@ export class ListProductsUseCase {
     if (query.sortOrder !== undefined) {
       filter.sortOrder = query.sortOrder;
     }
+
+    const generation =
+      (await this.cache.get<number>(CATALOG_PRODUCTS_GENERATION_KEY)) ?? 0;
+    const cacheKey = productListCacheKey(generation, this.fingerprint(filter));
+    const cached = await this.cache.get<PaginatedResult<ProductView>>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const page = await this.products.list(filter);
     const primaryImages = await this.images.findPrimaryByProductIds(
       page.items.map((product) => product.id),
@@ -81,6 +102,29 @@ export class ListProductsUseCase {
           : null,
       );
     });
-    return buildPaginatedResult(items, page.total, query.page, query.limit);
+    const result = buildPaginatedResult(
+      items,
+      page.total,
+      query.page,
+      query.limit,
+    );
+    await this.cache.set(
+      cacheKey,
+      result,
+      this.config.get('CATALOG_CACHE_TTL', { infer: true }),
+    );
+    return result;
+  }
+
+  private fingerprint(filter: ProductListFilter): string {
+    return JSON.stringify([
+      filter.status ?? 'ALL',
+      filter.categoryId ?? '',
+      filter.search ?? '',
+      filter.sortBy ?? '',
+      filter.sortOrder ?? '',
+      filter.page,
+      filter.limit,
+    ]);
   }
 }

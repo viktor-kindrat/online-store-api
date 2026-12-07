@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { CategoryNotFoundError } from '../../domain/errors/category-not-found.error.js';
 import { ProductNotFoundError } from '../../domain/errors/product-not-found.error.js';
 import type { ProductStatus } from '../../domain/product-status.js';
+import { CatalogChangedPublisher } from '../events/catalog-changed.publisher.js';
 import {
   CATEGORY_REPOSITORY,
   type CategoryRepository,
@@ -34,6 +35,7 @@ export class UpdateProductUseCase {
     private readonly categories: CategoryRepository,
     @Inject(PRODUCT_ATTRIBUTE_REPOSITORY)
     private readonly attributes: ProductAttributeRepository,
+    private readonly catalogChanged: CatalogChangedPublisher,
   ) {}
 
   async execute(id: string, command: UpdateProductCommand): Promise<ProductView> {
@@ -58,6 +60,7 @@ export class UpdateProductUseCase {
     if (command.attributes !== undefined) {
       await this.attributes.replaceForProduct(product.id, command.attributes);
     }
+    await this.catalogChanged.publish({ kind: 'product' });
     return toProductView(product);
   }
 }

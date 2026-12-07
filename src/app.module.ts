@@ -6,6 +6,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { CacheModule } from './infrastructure/cache/cache.module.js';
 import { validateEnv } from './infrastructure/config/env.schema.js';
 import { DatabaseModule } from './infrastructure/database/database.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -37,6 +38,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       skipIf: () => process.env.NODE_ENV === 'test',
     }),
     DatabaseModule,
+    CacheModule,
     SharedModule,
     HealthModule,
     IdentityModule,
