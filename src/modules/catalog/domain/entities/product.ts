@@ -14,12 +14,12 @@ export interface CreateProductInput {
 }
 
 export interface UpdateProductInput {
-  categoryId?: string;
-  name?: string;
-  description?: string;
-  priceMinor?: number;
-  status?: ProductStatus;
-  maxPerOrder?: number;
+  categoryId?: string | undefined;
+  name?: string | undefined;
+  description?: string | undefined;
+  priceMinor?: number | undefined;
+  status?: ProductStatus | undefined;
+  maxPerOrder?: number | undefined;
 }
 
 export class Product {

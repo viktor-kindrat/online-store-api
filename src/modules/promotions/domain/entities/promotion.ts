@@ -14,10 +14,10 @@ export interface CreatePromotionInput {
 }
 
 export interface UpdatePromotionInput {
-  value?: number;
-  minOrderMinor?: number;
-  expiresAt?: Date;
-  usageLimit?: number;
+  value?: number | undefined;
+  minOrderMinor?: number | undefined;
+  expiresAt?: Date | undefined;
+  usageLimit?: number | undefined;
 }
 
 const MAX_VALUE_BY_TYPE: Record<DiscountType, number> = {

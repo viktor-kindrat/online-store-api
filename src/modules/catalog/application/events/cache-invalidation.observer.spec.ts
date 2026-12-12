@@ -6,35 +6,38 @@ import {
 } from './catalog-cache-keys.js';
 import { CacheInvalidationObserver } from './cache-invalidation.observer.js';
 
-function fakeCache(): CacheStore {
-  return {
-    get: vi.fn().mockResolvedValue(null),
-    set: vi.fn().mockResolvedValue(undefined),
-    del: vi.fn().mockResolvedValue(undefined),
-    increment: vi.fn().mockResolvedValue(1),
+function fakeCache() {
+  const del = vi.fn<CacheStore['del']>().mockResolvedValue(undefined);
+  const increment = vi.fn<CacheStore['increment']>().mockResolvedValue(1);
+  const cache: CacheStore = {
+    get: <T>(): Promise<T | null> => Promise.resolve(null),
+    set: vi.fn<CacheStore['set']>().mockResolvedValue(undefined),
+    del,
+    increment,
   };
+  return { cache, del, increment };
 }
 
 describe('CacheInvalidationObserver', () => {
   it('bumps the product generation on a product change', async () => {
-    const cache = fakeCache();
+    const { cache, del, increment } = fakeCache();
     const observer = new CacheInvalidationObserver(cache);
 
     await observer.handle({ kind: 'product' });
 
-    expect(cache.increment).toHaveBeenCalledWith(
+    expect(increment).toHaveBeenCalledWith(
       CATALOG_PRODUCTS_GENERATION_KEY,
     );
-    expect(cache.del).not.toHaveBeenCalled();
+    expect(del).not.toHaveBeenCalled();
   });
 
   it('drops the categories cache on a category change', async () => {
-    const cache = fakeCache();
+    const { cache, del, increment } = fakeCache();
     const observer = new CacheInvalidationObserver(cache);
 
     await observer.handle({ kind: 'category' });
 
-    expect(cache.del).toHaveBeenCalledWith(CATALOG_CATEGORIES_KEY);
-    expect(cache.increment).not.toHaveBeenCalled();
+    expect(del).toHaveBeenCalledWith(CATALOG_CATEGORIES_KEY);
+    expect(increment).not.toHaveBeenCalled();
   });
 });

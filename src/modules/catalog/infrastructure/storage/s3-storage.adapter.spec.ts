@@ -40,7 +40,7 @@ describe('S3StorageAdapter', () => {
     await adapter.put('editor/pic.png', Buffer.from('bytes'), 'image/png');
 
     expect(send).toHaveBeenCalledTimes(1);
-    const command = send.mock.calls[0][0] as PutObjectCommand;
+    const command = send.mock.calls[0]?.[0] as PutObjectCommand;
     expect(command).toBeInstanceOf(PutObjectCommand);
     expect(command.input.Bucket).toBe('test-bucket');
     expect(command.input.Key).toBe('editor/pic.png');
@@ -56,7 +56,7 @@ describe('S3StorageAdapter', () => {
 
     const result = await adapter.read('editor/pic.webp');
 
-    const command = send.mock.calls[0][0] as GetObjectCommand;
+    const command = send.mock.calls[0]?.[0] as GetObjectCommand;
     expect(command).toBeInstanceOf(GetObjectCommand);
     expect(result).not.toBeNull();
     expect(result?.contentType).toBe('image/webp');

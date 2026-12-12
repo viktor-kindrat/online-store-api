@@ -12,8 +12,8 @@ import {
 
 export interface UpdateDeliveryMethodCommand {
   code: DeliveryMethodCode;
-  name?: string;
-  feeMinor?: number;
+  name?: string | undefined;
+  feeMinor?: number | undefined;
 }
 
 @Injectable()

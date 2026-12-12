@@ -32,6 +32,10 @@ export class AdminDeliveryMethodsController {
     code: DeliveryMethodCode,
     @Body() dto: UpdateDeliveryMethodRequestDto,
   ): Promise<DeliveryMethodView> {
-    return this.updateDeliveryMethod.execute({ code, ...dto });
+    return this.updateDeliveryMethod.execute({
+      code,
+      name: dto.name,
+      feeMinor: dto.feeMinor,
+    });
   }
 }

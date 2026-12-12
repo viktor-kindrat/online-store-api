@@ -5,8 +5,6 @@ import { createObserveModule } from '@nestjs/observe';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { Redis } from 'ioredis';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { CacheModule } from './infrastructure/cache/cache.module.js';
 import { type Env, validateEnv } from './infrastructure/config/env.schema.js';
 import { RedisThrottlerStorage } from './infrastructure/throttling/redis-throttler.storage.js';
@@ -66,9 +64,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PaymentsModule,
     ReportingModule,
   ],
-  controllers: [AppController],
   providers: [
-    AppService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_FILTER, useClass: DomainExceptionFilter },
   ],

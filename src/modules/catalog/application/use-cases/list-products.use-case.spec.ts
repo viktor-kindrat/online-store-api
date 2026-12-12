@@ -39,15 +39,14 @@ const mediaUrls = {
   resolve: vi.fn(),
 } as unknown as MediaUrlResolver;
 
-function productsRepo(): ProductRepository {
-  return {
-    list: vi.fn().mockResolvedValue({ items: [], total: 0 }),
-  } as unknown as ProductRepository;
+function productsRepo() {
+  const list = vi.fn<ProductRepository['list']>().mockResolvedValue({ items: [], total: 0 });
+  return { repository: { list } as unknown as ProductRepository, list };
 }
 
 describe('ListProductsUseCase', () => {
   it('serves an identical second request from cache', async () => {
-    const products = productsRepo();
+    const { repository: products, list } = productsRepo();
     const useCase = new ListProductsUseCase(
       products,
       images,
@@ -59,11 +58,11 @@ describe('ListProductsUseCase', () => {
     await useCase.execute({ page: 1, limit: 12 });
     await useCase.execute({ page: 1, limit: 12 });
 
-    expect(products.list).toHaveBeenCalledTimes(1);
+    expect(list).toHaveBeenCalledTimes(1);
   });
 
   it('re-queries after the product generation is bumped', async () => {
-    const products = productsRepo();
+    const { repository: products, list } = productsRepo();
     const cache = memoryCache();
     const useCase = new ListProductsUseCase(
       products,
@@ -77,6 +76,6 @@ describe('ListProductsUseCase', () => {
     await cache.increment(CATALOG_PRODUCTS_GENERATION_KEY);
     await useCase.execute({ page: 1, limit: 12 });
 
-    expect(products.list).toHaveBeenCalledTimes(2);
+    expect(list).toHaveBeenCalledTimes(2);
   });
 });

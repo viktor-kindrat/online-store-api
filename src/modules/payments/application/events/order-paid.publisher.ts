@@ -24,7 +24,7 @@ export class OrderPaidPublisher {
   }
 
   async publish(event: OrderPaidEvent): Promise<void> {
-    for (const observer of [...this.observers]) {
+    for (const observer of Array.from(this.observers)) {
       try {
         await observer.handle(event);
       } catch (error) {
