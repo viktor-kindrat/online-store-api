@@ -4,7 +4,7 @@ import { PROMOTION_LIMITS } from '../../../domain/promotion.constants.js';
 export class UpdatePromotionRequestDto {
   @IsOptional()
   @IsInt()
-  @Min(0)
+  @Min(1)
   @Max(PROMOTION_LIMITS.MAX_VALUE)
   value?: number;
 

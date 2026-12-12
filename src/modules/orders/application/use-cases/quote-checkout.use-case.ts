@@ -22,6 +22,7 @@ import { ProductUnavailableError } from '../../domain/errors/product-unavailable
 import {
   assertItemQuantityWithinLimit,
   assertSubtotalWithinLimit,
+  assertTotalPayable,
 } from '../../domain/order-limits.js';
 import type { QuoteLineView, QuoteView } from '../results/quote-view.js';
 
@@ -85,13 +86,15 @@ export class QuoteCheckoutUseCase {
     }
 
     const deliveryFeeMinor = deliveryFeeOf(command.deliveryMethod);
+    const totalMinor = subtotalMinor - discountMinor + deliveryFeeMinor;
+    assertTotalPayable(totalMinor);
     return {
       items,
       subtotalMinor,
       discountMinor,
       deliveryMethod: command.deliveryMethod,
       deliveryFeeMinor,
-      totalMinor: subtotalMinor - discountMinor + deliveryFeeMinor,
+      totalMinor,
     };
   }
 }

@@ -28,18 +28,13 @@ export class UpdatePromotionUseCase {
     if (!promotion) {
       throw new PromotionNotFoundError();
     }
-    if (command.value !== undefined) {
-      promotion.value = command.value;
-    }
-    if (command.minOrderMinor !== undefined) {
-      promotion.minOrderMinor = command.minOrderMinor;
-    }
-    if (command.expiresAt !== undefined) {
-      promotion.expiresAt = new Date(command.expiresAt);
-    }
-    if (command.usageLimit !== undefined) {
-      promotion.usageLimit = command.usageLimit;
-    }
+    promotion.update({
+      value: command.value,
+      minOrderMinor: command.minOrderMinor,
+      expiresAt:
+        command.expiresAt === undefined ? undefined : new Date(command.expiresAt),
+      usageLimit: command.usageLimit,
+    });
     await this.promotions.save(promotion);
     return toPromotionView(promotion);
   }

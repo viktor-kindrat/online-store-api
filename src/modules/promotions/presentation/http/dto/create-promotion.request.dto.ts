@@ -24,7 +24,7 @@ export class CreatePromotionRequestDto {
   discountType!: DiscountType;
 
   @IsInt()
-  @Min(0)
+  @Min(1)
   @Max(PROMOTION_LIMITS.MAX_VALUE)
   value!: number;
 

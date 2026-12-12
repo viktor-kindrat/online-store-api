@@ -306,6 +306,69 @@ describe('Online store purchase flow (e2e)', () => {
       maxSubtotalMinor: 500_000_000,
     });
   });
+
+  it('rejects a percentage promotion above 100%', async () => {
+    const response = await request(server())
+      .post('/api/v1/admin/promotions')
+      .set('Authorization', auth(adminToken))
+      .send({
+        code: 'TOO-GENEROUS',
+        discountType: 'PERCENTAGE',
+        value: 150,
+        minOrderMinor: 0,
+        expiresAt: '2030-01-01T00:00:00.000Z',
+        usageLimit: 10,
+      })
+      .expect(422);
+    expect(response.body).toMatchObject({
+      code: 'INVALID_PROMOTION_VALUE',
+      maxValue: 100,
+    });
+  });
+
+  it('reports revenue beyond the 32-bit integer range', async () => {
+    const dataSource = app.get(DataSource);
+    const maxOrderTotalMinor = 500_005_000;
+    const bigOrders = 5;
+    for (let index = 0; index < bigOrders; index += 1) {
+      const rows = (await dataSource.query(
+        `INSERT INTO orders (id, number, "customerId", status, "subtotalMinor", "discountMinor",
+                             "deliveryMethod", "deliveryFeeMinor", "totalMinor", "shippingAddress",
+                             "promotionId", "createdAt")
+         VALUES (gen_random_uuid(), nextval('order_number_seq'), gen_random_uuid(), 'PAID',
+                 500000000, 0, 'COURIER', 5000, $1, '{}'::jsonb, NULL, now())
+         RETURNING id`,
+        [maxOrderTotalMinor],
+      )) as Array<{ id: string }>;
+      await dataSource.query(
+        `INSERT INTO order_items (id, "orderId", "productId", "productName", "unitPriceMinor", quantity, "imageUrl")
+         VALUES (gen_random_uuid(), $1, $2, 'Clean Architecture', 500000000, 1, NULL)`,
+        [rows[0]?.id, productId],
+      );
+    }
+
+    const revenue = await request(server())
+      .get('/api/v1/admin/reports/revenue')
+      .set('Authorization', auth(adminToken))
+      .expect(200);
+    expect((revenue.body as { totalMinor: number }).totalMinor).toBe(
+      25000 + bigOrders * maxOrderTotalMinor,
+    );
+
+    const topProducts = await request(server())
+      .get('/api/v1/admin/reports/top-products')
+      .set('Authorization', auth(adminToken))
+      .expect(200);
+    const [top] = topProducts.body as Array<{ revenueMinor: number }>;
+    expect(top?.revenueMinor).toBe(20000 + bigOrders * 500_000_000);
+
+    const byCategory = await request(server())
+      .get('/api/v1/admin/reports/sales-by-category')
+      .set('Authorization', auth(adminToken))
+      .expect(200);
+    const [category] = byCategory.body as Array<{ revenueMinor: number }>;
+    expect(category?.revenueMinor).toBe(20000 + bigOrders * 500_000_000);
+  });
 });
 
 type App = Parameters<typeof request>[0];

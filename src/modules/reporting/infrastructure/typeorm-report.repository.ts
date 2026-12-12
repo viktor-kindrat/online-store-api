@@ -9,8 +9,22 @@ import type {
 } from '../application/ports/report-read.port.js';
 
 interface RevenueQueryRow {
-  totalMinor: number;
-  orderCount: number;
+  totalMinor: string;
+  orderCount: string;
+}
+
+interface SalesByCategoryQueryRow {
+  categoryId: string;
+  categoryName: string;
+  unitsSold: string;
+  revenueMinor: string;
+}
+
+interface TopProductQueryRow {
+  productId: string;
+  productName: string;
+  unitsSold: string;
+  revenueMinor: string;
 }
 
 @Injectable()
@@ -19,8 +33,8 @@ export class TypeOrmReportRepository implements ReportReadPort {
 
   async getRevenue(from: Date, to: Date): Promise<RevenueTotals> {
     const rows = (await this.dataSource.query(
-      `SELECT COALESCE(SUM(o."totalMinor"), 0)::int AS "totalMinor",
-              COUNT(*)::int AS "orderCount"
+      `SELECT COALESCE(SUM(o."totalMinor"::bigint), 0) AS "totalMinor",
+              COUNT(*) AS "orderCount"
        FROM orders o
        WHERE o.status = ANY($1)
          AND o."createdAt" >= $2
@@ -29,17 +43,17 @@ export class TypeOrmReportRepository implements ReportReadPort {
     )) as RevenueQueryRow[];
     const row = rows[0];
     return {
-      totalMinor: row?.totalMinor ?? 0,
-      orderCount: row?.orderCount ?? 0,
+      totalMinor: Number(row?.totalMinor ?? 0),
+      orderCount: Number(row?.orderCount ?? 0),
     };
   }
 
   async getSalesByCategory(): Promise<SalesByCategoryRow[]> {
-    return (await this.dataSource.query(
+    const rows = (await this.dataSource.query(
       `SELECT c.id AS "categoryId",
               c.name AS "categoryName",
-              COALESCE(SUM(oi.quantity), 0)::int AS "unitsSold",
-              COALESCE(SUM(oi.quantity * oi."unitPriceMinor"), 0)::int AS "revenueMinor"
+              COALESCE(SUM(oi.quantity::bigint), 0) AS "unitsSold",
+              COALESCE(SUM(oi.quantity::bigint * oi."unitPriceMinor"), 0) AS "revenueMinor"
        FROM order_items oi
        JOIN orders o ON o.id = oi."orderId"
        JOIN products p ON p.id = oi."productId"
@@ -48,15 +62,21 @@ export class TypeOrmReportRepository implements ReportReadPort {
        GROUP BY c.id, c.name
        ORDER BY "revenueMinor" DESC`,
       [[...SOLD_ORDER_STATUSES]],
-    )) as SalesByCategoryRow[];
+    )) as SalesByCategoryQueryRow[];
+    return rows.map((row) => ({
+      categoryId: row.categoryId,
+      categoryName: row.categoryName,
+      unitsSold: Number(row.unitsSold),
+      revenueMinor: Number(row.revenueMinor),
+    }));
   }
 
   async getTopProducts(limit: number): Promise<TopProductRow[]> {
-    return (await this.dataSource.query(
+    const rows = (await this.dataSource.query(
       `SELECT oi."productId" AS "productId",
               oi."productName" AS "productName",
-              COALESCE(SUM(oi.quantity), 0)::int AS "unitsSold",
-              COALESCE(SUM(oi.quantity * oi."unitPriceMinor"), 0)::int AS "revenueMinor"
+              COALESCE(SUM(oi.quantity::bigint), 0) AS "unitsSold",
+              COALESCE(SUM(oi.quantity::bigint * oi."unitPriceMinor"), 0) AS "revenueMinor"
        FROM order_items oi
        JOIN orders o ON o.id = oi."orderId"
        WHERE o.status = ANY($1)
@@ -64,6 +84,12 @@ export class TypeOrmReportRepository implements ReportReadPort {
        ORDER BY "unitsSold" DESC
        LIMIT $2`,
       [[...SOLD_ORDER_STATUSES], limit],
-    )) as TopProductRow[];
+    )) as TopProductQueryRow[];
+    return rows.map((row) => ({
+      productId: row.productId,
+      productName: row.productName,
+      unitsSold: Number(row.unitsSold),
+      revenueMinor: Number(row.revenueMinor),
+    }));
   }
 }

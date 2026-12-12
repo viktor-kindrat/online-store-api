@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InvalidOrderTransitionError } from '../errors/invalid-order-transition.error.js';
 import { OrderTotalLimitExceededError } from '../errors/order-total-limit-exceeded.error.js';
+import { OrderTotalNotPayableError } from '../errors/order-total-not-payable.error.js';
 import { ORDER_LIMITS } from '../order-limits.js';
 import { OrderNumber } from '../order-number.js';
 import { Order } from './order.js';
@@ -36,6 +37,37 @@ describe('Order', () => {
     expect(() => makeOrder(ORDER_LIMITS.MAX_SUBTOTAL_MINOR + 1)).toThrow(
       OrderTotalLimitExceededError,
     );
+  });
+
+  it('rejects an order with nothing to pay', () => {
+    expect(() =>
+      Order.create({
+        number: OrderNumber.of(1),
+        customerId: 'customer-1',
+        items: [new OrderItem('item-1', 'product-1', 'Product', 10000, 1, null)],
+        subtotalMinor: 10000,
+        discountMinor: 10000,
+        deliveryMethod: 'PICKUP',
+        deliveryFeeMinor: 0,
+        shippingAddress: { city: 'Lviv', street: 'Main', postalCode: '79000' },
+        promotionId: null,
+      }),
+    ).toThrow(OrderTotalNotPayableError);
+  });
+
+  it('accepts a fully discounted order that still pays for delivery', () => {
+    const order = Order.create({
+      number: OrderNumber.of(1),
+      customerId: 'customer-1',
+      items: [new OrderItem('item-1', 'product-1', 'Product', 10000, 1, null)],
+      subtotalMinor: 10000,
+      discountMinor: 10000,
+      deliveryMethod: 'COURIER',
+      deliveryFeeMinor: 5000,
+      shippingAddress: { city: 'Lviv', street: 'Main', postalCode: '79000' },
+      promotionId: null,
+    });
+    expect(order.totalMinor).toBe(5000);
   });
 
   it('allows PENDING_PAYMENT to PAID', () => {
