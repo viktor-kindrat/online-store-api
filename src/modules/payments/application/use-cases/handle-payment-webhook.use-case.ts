@@ -49,6 +49,9 @@ export class HandlePaymentWebhookUseCase {
     if (!payment || payment.isSettled()) {
       return this.acknowledge(provider, event.providerReference);
     }
+    if (payment.provider !== command.providerName) {
+      return this.acknowledge(provider, event.providerReference);
+    }
     if (event.outcome === 'FAILED') {
       payment.markFailed(event.providerReference);
       await this.payments.save(payment);
