@@ -62,13 +62,27 @@ describe('RegisterUserUseCase', () => {
     expect(dispatch.mock.calls[0]?.[0].id).toBe('user-1');
   });
 
-  it('rejects an unverified email registered with another password', async () => {
-    const { useCase, dispatch } = setup(existingAccount(null));
+  it('lets the email owner take over an unverified registration with a new password', async () => {
+    const { useCase, users, dispatch } = setup(existingAccount(null));
 
     await expect(
       useCase.execute({ email: 'buyer@example.com', password: 'other-password' }),
-    ).rejects.toBeInstanceOf(EmailAlreadyRegisteredError);
-    expect(dispatch).not.toHaveBeenCalled();
+    ).resolves.toBe(PENDING);
+    const saved = users.save.mock.calls[0]?.[0];
+    expect(saved?.id).toBe('user-1');
+    expect(saved?.passwordHash).toBe('hashed:other-password');
+    expect(saved?.isEmailVerified).toBe(false);
+    expect(dispatch.mock.calls[0]?.[0].passwordHash).toBe('hashed:other-password');
+  });
+
+  it('keeps the old password when a new code cannot be sent yet', async () => {
+    const { useCase, users, dispatch } = setup(existingAccount(null));
+    dispatch.mockRejectedValueOnce(new Error('throttled'));
+
+    await expect(
+      useCase.execute({ email: 'buyer@example.com', password: 'other-password' }),
+    ).rejects.toThrow('throttled');
+    expect(users.save).not.toHaveBeenCalled();
   });
 
   it('rejects an already verified email', async () => {

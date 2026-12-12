@@ -1,4 +1,5 @@
 import { type INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -62,6 +63,39 @@ describe('HTTP hardening (e2e)', () => {
       .expect(200);
 
     expect(response.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('refuses auth requests sent from a foreign origin', async () => {
+    const response = await request(server())
+      .post('/api/v1/auth/login')
+      .set('Origin', 'https://evil.example')
+      .send({ email: 'nobody@example.com', password: 'password123' })
+      .expect(403);
+
+    expect(response.body).toMatchObject({ status: 403, title: 'Untrusted origin' });
+  });
+
+  it('accepts auth requests from the storefront origin', async () => {
+    const storefront = app
+      .get(ConfigService)
+      .getOrThrow<string>('CORS_ORIGIN')
+      .split(',')[0]
+      ?.trim();
+
+    await request(server())
+      .post('/api/v1/auth/login')
+      .set('Origin', storefront ?? '')
+      .send({ email: 'nobody@example.com', password: 'password123' })
+      .expect(401);
+  });
+
+  it('requires the CSRF token for a cookie session even when a bearer token is sent', async () => {
+    await request(server())
+      .post('/api/v1/admin/categories')
+      .set('Cookie', `access_token=${adminToken}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Belts', slug: 'belts' })
+      .expect(403);
   });
 
   it('stores product descriptions without executable markup', async () => {

@@ -3,6 +3,8 @@ import { EmailVerificationChallenge } from '../../domain/entities/email-verifica
 import { UserAccount } from '../../domain/entities/user-account.js';
 import { EmailAlreadyVerifiedError } from '../../domain/errors/email-already-verified.error.js';
 import { InvalidVerificationCodeError } from '../../domain/errors/invalid-verification-code.error.js';
+import { RegistrationPasswordChangedError } from '../../domain/errors/registration-password-changed.error.js';
+import type { PasswordHasher } from '../ports/password-hasher.port.js';
 import type { EmailVerificationChallengeRepository } from '../ports/email-verification-challenge.repository.port.js';
 import type { AuthTokens } from '../ports/token-service.port.js';
 import type { UserAccountRepository } from '../ports/user-account.repository.port.js';
@@ -33,10 +35,14 @@ function setup(user: UserAccount | null, challenge: EmailVerificationChallenge |
     hash: (_userId, code) => `hash:${code}`,
     matches: (_userId, code, codeHash) => codeHash === `hash:${code}`,
   };
+  const hasher: PasswordHasher = {
+    hash: (plainText) => Promise.resolve(`hashed:${plainText}`),
+    compare: (plainText, hash) => Promise.resolve(hash === `hashed:${plainText}`),
+  };
   const issue = vi.fn<AuthTokenIssuer['issue']>().mockResolvedValue(TOKENS);
   const issuer = { issue } as unknown as AuthTokenIssuer;
   return {
-    useCase: new ConfirmEmailVerificationUseCase(users, challenges, codes, issuer),
+    useCase: new ConfirmEmailVerificationUseCase(users, challenges, codes, issuer, hasher),
     users,
     challenges,
     issue,
@@ -44,7 +50,7 @@ function setup(user: UserAccount | null, challenge: EmailVerificationChallenge |
 }
 
 function unverifiedUser(): UserAccount {
-  return new UserAccount('user-1', 'buyer@example.com', 'pw', 'CUSTOMER', null);
+  return new UserAccount('user-1', 'buyer@example.com', 'hashed:pw', 'CUSTOMER', null);
 }
 
 function activeChallenge(): EmailVerificationChallenge {
@@ -64,6 +70,24 @@ describe('ConfirmEmailVerificationUseCase', () => {
     expect(users.save.mock.calls[0]?.[0].isEmailVerified).toBe(true);
     expect(challenges.deleteByUserId).toHaveBeenCalledWith('user-1');
     expect(issue).toHaveBeenCalledOnce();
+  });
+
+  it('verifies when the client proves the password it registered with', async () => {
+    const { useCase, issue } = setup(unverifiedUser(), activeChallenge());
+
+    await useCase.execute({ email: 'buyer@example.com', code: VALID_CODE, password: 'pw' });
+
+    expect(issue).toHaveBeenCalledOnce();
+  });
+
+  it('refuses to verify a registration whose password was replaced by someone else', async () => {
+    const { useCase, users, issue } = setup(unverifiedUser(), activeChallenge());
+
+    await expect(
+      useCase.execute({ email: 'buyer@example.com', code: VALID_CODE, password: 'mine' }),
+    ).rejects.toBeInstanceOf(RegistrationPasswordChangedError);
+    expect(users.save).not.toHaveBeenCalled();
+    expect(issue).not.toHaveBeenCalled();
   });
 
   it('counts a wrong code as a failed attempt and issues no session', async () => {

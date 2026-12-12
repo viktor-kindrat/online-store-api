@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { EmailAlreadyVerifiedError } from '../errors/email-already-verified.error.js';
 import type { UserRole } from '../user-role.js';
 
 export class UserAccount {
@@ -16,6 +17,13 @@ export class UserAccount {
 
   get isEmailVerified(): boolean {
     return this.emailVerifiedAt !== null;
+  }
+
+  withPendingPassword(passwordHash: string): UserAccount {
+    if (this.isEmailVerified) {
+      throw new EmailAlreadyVerifiedError();
+    }
+    return new UserAccount(this.id, this.email, passwordHash, this.role, null);
   }
 
   verifyEmail(now: Date): UserAccount {

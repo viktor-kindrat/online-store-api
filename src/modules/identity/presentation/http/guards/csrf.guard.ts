@@ -4,8 +4,10 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
+import type { Env } from '../../../../../infrastructure/config/env.schema.js';
 import {
   ACCESS_TOKEN_COOKIE,
   CSRF_HEADER,
@@ -14,7 +16,7 @@ import {
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const BEARER_PREFIX = 'Bearer ';
+const AUTH_PATH_PREFIX = '/api/v1/auth/';
 
 type CsrfRequest = Request & {
   cookies?: Record<string, string | undefined>;
@@ -22,21 +24,31 @@ type CsrfRequest = Request & {
 
 @Injectable()
 export class CsrfGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  private readonly allowedOrigins: ReadonlySet<string>;
+
+  constructor(
+    private readonly reflector: Reflector,
+    config: ConfigService<Env, true>,
+  ) {
+    this.allowedOrigins = new Set(
+      config
+        .get('CORS_ORIGIN', { infer: true })
+        .split(',')
+        .map((origin) => origin.trim()),
+    );
+  }
 
   canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest<CsrfRequest>();
+    if (SAFE_METHODS.has(request.method)) {
+      return true;
+    }
+    this.assertTrustedOriginForAuth(request);
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
     if (isPublic) {
-      return true;
-    }
-    const request = context.switchToHttp().getRequest<CsrfRequest>();
-    if (SAFE_METHODS.has(request.method)) {
-      return true;
-    }
-    if (request.headers.authorization?.startsWith(BEARER_PREFIX)) {
       return true;
     }
     const cookies = request.cookies ?? {};
@@ -53,5 +65,16 @@ export class CsrfGuard implements CanActivate {
       throw new ForbiddenException('Invalid CSRF token');
     }
     return true;
+  }
+
+  private assertTrustedOriginForAuth(request: CsrfRequest): void {
+    const origin = request.headers.origin;
+    if (
+      request.path.startsWith(AUTH_PATH_PREFIX) &&
+      origin !== undefined &&
+      !this.allowedOrigins.has(origin)
+    ) {
+      throw new ForbiddenException('Untrusted origin');
+    }
   }
 }

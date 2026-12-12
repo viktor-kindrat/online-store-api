@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { InvalidCredentialsError } from '../../domain/errors/invalid-credentials.error.js';
 import {
@@ -24,6 +25,8 @@ export interface LoginResult {
 
 @Injectable()
 export class LoginUseCase {
+  private equalizerHash: Promise<string> | undefined;
+
   constructor(
     @Inject(USER_ACCOUNT_REPOSITORY)
     private readonly users: UserAccountRepository,
@@ -34,6 +37,7 @@ export class LoginUseCase {
   async execute(command: LoginCommand): Promise<LoginResult> {
     const user = await this.users.findByEmail(command.email.toLowerCase());
     if (!user) {
+      await this.hasher.compare(command.password, await this.timingEqualizerHash());
       throw new InvalidCredentialsError();
     }
     const passwordMatches = await this.hasher.compare(
@@ -45,5 +49,10 @@ export class LoginUseCase {
     }
     const tokens = await this.issuer.issue(user);
     return { user: toUserView(user), tokens };
+  }
+
+  private timingEqualizerHash(): Promise<string> {
+    this.equalizerHash ??= this.hasher.hash(randomUUID());
+    return this.equalizerHash;
   }
 }

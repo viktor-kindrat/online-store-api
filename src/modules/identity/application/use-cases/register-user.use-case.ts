@@ -42,11 +42,15 @@ export class RegisterUserUseCase {
     user: UserAccount,
     password: string,
   ): Promise<PendingEmailVerificationView> {
-    const isSameRegistration =
-      !user.isEmailVerified && (await this.hasher.compare(password, user.passwordHash));
-    if (!isSameRegistration) {
+    if (user.isEmailVerified) {
       throw new EmailAlreadyRegisteredError();
     }
-    return this.verificationCodes.dispatch(user);
+    if (await this.hasher.compare(password, user.passwordHash)) {
+      return this.verificationCodes.dispatch(user);
+    }
+    const reRegistered = user.withPendingPassword(await this.hasher.hash(password));
+    const pending = await this.verificationCodes.dispatch(reRegistered);
+    await this.users.save(reRegistered);
+    return pending;
   }
 }

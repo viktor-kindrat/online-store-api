@@ -17,9 +17,16 @@ import {
 import { toUserView, type UserView } from '../results/user-view.js';
 import { AuthTokenIssuer } from '../services/auth-token-issuer.js';
 
+import { RegistrationPasswordChangedError } from '../../domain/errors/registration-password-changed.error.js';
+import {
+  PASSWORD_HASHER,
+  type PasswordHasher,
+} from '../ports/password-hasher.port.js';
+
 export interface ConfirmEmailVerificationCommand {
   email: string;
   code: string;
+  password?: string;
 }
 
 export interface ConfirmEmailVerificationResult {
@@ -37,6 +44,7 @@ export class ConfirmEmailVerificationUseCase {
     @Inject(VERIFICATION_CODE_SERVICE)
     private readonly codes: VerificationCodeService,
     private readonly issuer: AuthTokenIssuer,
+    @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasher,
   ) {}
 
   async execute(
@@ -58,6 +66,12 @@ export class ConfirmEmailVerificationUseCase {
     if (!this.codes.matches(user.id, command.code, challenge.codeHash)) {
       await this.challenges.save(challenge.withFailedAttempt());
       throw new InvalidVerificationCodeError();
+    }
+    if (
+      command.password !== undefined &&
+      !(await this.hasher.compare(command.password, user.passwordHash))
+    ) {
+      throw new RegistrationPasswordChangedError();
     }
     const verified = user.verifyEmail(now);
     await this.users.save(verified);
