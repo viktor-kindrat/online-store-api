@@ -24,7 +24,8 @@ services:
       retries: 10
 
   api:
-    build: .
+    image: ghcr.io/viktor-kindrat/online-store-api:${API_IMAGE_TAG:-latest}
+    pull_policy: always
     command: sh -c "node dist/infrastructure/database/migrate.js && node dist/infrastructure/database/seed.js && node dist/main.js"
     depends_on:
       postgres:
