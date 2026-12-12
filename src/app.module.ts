@@ -9,6 +9,7 @@ import { CacheModule } from './infrastructure/cache/cache.module.js';
 import { type Env, validateEnv } from './infrastructure/config/env.schema.js';
 import { RedisThrottlerStorage } from './infrastructure/throttling/redis-throttler.storage.js';
 import { DatabaseModule } from './infrastructure/database/database.module.js';
+import { LoggingModule } from './infrastructure/logging/logging.module.js';
 import { HealthModule } from './health/health.module.js';
 import { CartModule } from './modules/cart/cart.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
@@ -27,6 +28,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    LoggingModule,
     ObserveModule.forRoot({
       appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',

@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { Logger } from 'nestjs-pino';
 import { AppModule, ObserveInstrument } from './app.module.js';
 import { configureApp } from './app.setup.js';
 
@@ -7,7 +8,9 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, {
     ...(ObserveInstrument ? { instrument: ObserveInstrument } : {}),
     bodyParser: false,
+    bufferLogs: true,
   });
+  app.useLogger(app.get(Logger));
   configureApp(app);
 
   if (process.env.NODE_ENV !== 'production') {

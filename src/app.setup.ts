@@ -86,6 +86,7 @@ export function configureApp(app: INestApplication): void {
       typeof header === 'string' && CLIENT_REQUEST_ID_PATTERN.test(header)
         ? header
         : randomUUID();
+    Object.assign(request, { id: requestId });
     response.setHeader('X-Request-Id', requestId);
     next();
   });

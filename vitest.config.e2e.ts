@@ -23,6 +23,7 @@ export default defineConfig({
       ADMIN_EMAIL: 'admin@example.com',
       ADMIN_PASSWORD: 'admin12345',
       MAIL_TRANSPORT: 'memory',
+      LOG_LEVEL: 'silent',
     },
   },
 });
