@@ -1,6 +1,7 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
+import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
 @Entity({ name: 'cart_items' })
+@Check('CHK_cart_items_quantity_positive', `"quantity" > 0`)
 export class CartItemOrmEntity {
   @PrimaryColumn({ type: 'uuid' })
   id!: string;

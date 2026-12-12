@@ -1,7 +1,10 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
+import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { DiscountType } from '../../domain/discount-type.js';
 
 @Entity({ name: 'promotions' })
+@Check('CHK_promotions_value_positive', `"value" > 0`)
+@Check('CHK_promotions_usage_limit_positive', `"usageLimit" > 0`)
+@Check('CHK_promotions_min_order_non_negative', `"minOrderMinor" >= 0`)
 export class PromotionOrmEntity {
   @PrimaryColumn({ type: 'uuid' })
   id!: string;

@@ -1,6 +1,8 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
+import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
 @Entity({ name: 'order_items' })
+@Check('CHK_order_items_quantity_positive', `"quantity" > 0`)
+@Check('CHK_order_items_unit_price_non_negative', `"unitPriceMinor" >= 0`)
 export class OrderItemOrmEntity {
   @PrimaryColumn({ type: 'uuid' })
   id!: string;

@@ -11,6 +11,7 @@ import type {
 } from '../public/inventory.port.js';
 import { RESERVATION_TTL_MINUTES } from '../domain/inventory.constants.js';
 import { InsufficientStockError } from '../domain/errors/insufficient-stock.error.js';
+import { StockBelowReservedError } from '../domain/errors/stock-below-reserved.error.js';
 import { StockBalanceOrmEntity } from './persistence/stock-balance.orm-entity.js';
 import { StockReservationOrmEntity } from './persistence/stock-reservation.orm-entity.js';
 
@@ -132,17 +133,17 @@ export class TypeOrmInventoryAdapter implements InventoryPort {
   }
 
   async setOnHand(productId: string, onHand: number): Promise<void> {
-    const existing = await this.balances.findOne({ where: { productId } });
-    if (existing) {
-      existing.onHand = onHand;
-      await this.balances.save(existing);
-      return;
+    const updated: unknown[] = await this.balances.query(
+      `INSERT INTO "stock_balances" ("productId", "onHand", "reserved")
+       VALUES ($1, $2, 0)
+       ON CONFLICT ("productId") DO UPDATE SET "onHand" = EXCLUDED."onHand"
+       WHERE "stock_balances"."reserved" <= EXCLUDED."onHand"
+       RETURNING "productId"`,
+      [productId, onHand],
+    );
+    if (updated.length === 0) {
+      throw new StockBelowReservedError();
     }
-    const balance = new StockBalanceOrmEntity();
-    balance.productId = productId;
-    balance.onHand = onHand;
-    balance.reserved = 0;
-    await this.balances.save(balance);
   }
 
   async listBalances(productIds?: readonly string[]): Promise<StockBalanceView[]> {

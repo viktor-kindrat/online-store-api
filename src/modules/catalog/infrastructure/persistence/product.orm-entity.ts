@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -8,6 +9,8 @@ import {
 import type { ProductStatus } from '../../domain/product-status.js';
 
 @Entity({ name: 'products' })
+@Check('CHK_products_price_non_negative', `"priceMinor" >= 0`)
+@Check('CHK_products_max_per_order_positive', `"maxPerOrder" IS NULL OR "maxPerOrder" > 0`)
 export class ProductOrmEntity {
   @PrimaryColumn({ type: 'uuid' })
   id!: string;

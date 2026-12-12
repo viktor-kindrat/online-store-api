@@ -1,9 +1,10 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
+import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { DeliveryMethodCode } from '../../domain/delivery-method.js';
 import type { OrderStatus } from '../../domain/order-status.js';
 import type { ShippingAddress } from '../../domain/shipping-address.js';
 
 @Entity({ name: 'orders' })
+@Check('CHK_orders_amounts_non_negative', `"subtotalMinor" >= 0 AND "discountMinor" >= 0 AND "deliveryFeeMinor" >= 0 AND "totalMinor" >= 0`)
 export class OrderOrmEntity {
   @PrimaryColumn({ type: 'uuid' })
   id!: string;

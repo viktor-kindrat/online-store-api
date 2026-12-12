@@ -145,6 +145,23 @@ describe('Order cancellation (e2e)', () => {
     await app.close();
   });
 
+  it('refuses to set stock on hand below what open orders reserved', async () => {
+    const orderId = await placeOrder(3);
+
+    const refused = await request(server())
+      .post('/api/v1/admin/inventory/adjustments')
+      .set('Authorization', auth(adminToken))
+      .send({ productId, onHand: 2 })
+      .expect(409);
+    expect(refused.body).toMatchObject({ code: 'STOCK_BELOW_RESERVED' });
+    expect(await balance()).toMatchObject({ onHand: STOCK, reserved: 3 });
+
+    await request(server())
+      .post(`/api/v1/orders/${orderId}/cancellation`)
+      .set('Authorization', auth(customerToken))
+      .expect(200);
+  });
+
   it('cancels an unpaid order and releases its reservation', async () => {
     const orderId = await placeOrder(2);
 

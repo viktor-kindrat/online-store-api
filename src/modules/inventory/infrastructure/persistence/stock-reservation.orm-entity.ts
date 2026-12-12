@@ -1,7 +1,9 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
+import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { ReservationStatus } from '../../domain/reservation-status.js';
 
 @Entity({ name: 'stock_reservations' })
+@Index('IDX_stock_reservations_status_expiresAt', ['status', 'expiresAt'])
+@Check('CHK_stock_reservations_quantity_positive', `"quantity" > 0`)
 export class StockReservationOrmEntity {
   @PrimaryColumn({ type: 'uuid' })
   id!: string;
