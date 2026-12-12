@@ -31,7 +31,7 @@ export class AddCartItemUseCase {
       throw new ProductUnavailableError();
     }
     const cart = await this.carts.getOrCreate(command.customerId);
-    cart.addItem(command.productId, command.quantity);
+    cart.addItem(command.productId, command.quantity, product.maxPerOrder);
     await this.carts.save(cart);
     return this.viewBuilder.build(cart);
   }

@@ -25,6 +25,9 @@ export class ProductOrmEntity {
   @Column({ type: 'integer' })
   priceMinor!: number;
 
+  @Column({ type: 'integer', default: 10 })
+  maxPerOrder!: number;
+
   @Index()
   @Column({ type: 'varchar', length: 20 })
   status!: ProductStatus;

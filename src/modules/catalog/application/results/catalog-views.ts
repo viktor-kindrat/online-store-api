@@ -16,6 +16,7 @@ export class ProductView {
   name: string;
   description: string;
   priceMinor: number;
+  maxPerOrder: number;
   status: ProductStatus;
   primaryImageUrl: string | null;
 }
@@ -69,6 +70,7 @@ export function toProductView(
     name: product.name,
     description: product.description,
     priceMinor: product.priceMinor,
+    maxPerOrder: product.maxPerOrder,
     status: product.status,
     primaryImageUrl,
   };

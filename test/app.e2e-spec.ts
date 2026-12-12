@@ -228,7 +228,7 @@ describe('Online store purchase flow (e2e)', () => {
     await request(server())
       .post('/api/v1/cart/items')
       .set('Authorization', auth(customerToken))
-      .send({ productId, quantity: 100 })
+      .send({ productId, quantity: 10 })
       .expect(201);
 
     const response = await request(server())
@@ -250,6 +250,61 @@ describe('Online store purchase flow (e2e)', () => {
     const body = response.body as { totalMinor: number; orderCount: number };
     expect(body.totalMinor).toBe(25000);
     expect(body.orderCount).toBe(1);
+  });
+
+  it('publishes the maximum order subtotal', async () => {
+    const response = await request(server())
+      .get('/api/v1/checkout/limits')
+      .expect(200);
+    expect(response.body).toEqual({ maxSubtotalMinor: 500_000_000 });
+  });
+
+  it('rejects a cart quantity above the product per-order limit', async () => {
+    const response = await request(server())
+      .post('/api/v1/cart/items')
+      .set('Authorization', auth(customerToken))
+      .send({ productId, quantity: 1 })
+      .expect(422);
+    expect(response.body).toMatchObject({
+      code: 'CART_ITEM_QUANTITY_LIMIT_EXCEEDED',
+      productId,
+      maxQuantity: 10,
+    });
+  });
+
+  it('rejects an order above the maximum subtotal', async () => {
+    const luxury = await request(server())
+      .post('/api/v1/admin/products')
+      .set('Authorization', auth(adminToken))
+      .send({
+        categoryId,
+        name: 'Platinum Watch',
+        description: 'Watch',
+        priceMinor: 500_000_000,
+        maxPerOrder: 2,
+      })
+      .expect(201);
+    const luxuryId = (luxury.body as { id: string; maxPerOrder: number }).id;
+    expect((luxury.body as { maxPerOrder: number }).maxPerOrder).toBe(2);
+
+    await request(server())
+      .post('/api/v1/cart/items')
+      .set('Authorization', auth(customerToken))
+      .send({ productId: luxuryId, quantity: 2 })
+      .expect(201);
+
+    const response = await request(server())
+      .post('/api/v1/orders')
+      .set('Authorization', auth(customerToken))
+      .send({
+        deliveryMethod: 'PICKUP',
+        shippingAddress: { city: 'Lviv', street: 'Main 1', postalCode: '79000' },
+      })
+      .expect(422);
+    expect(response.body).toMatchObject({
+      code: 'ORDER_TOTAL_LIMIT_EXCEEDED',
+      maxSubtotalMinor: 500_000_000,
+    });
   });
 });
 

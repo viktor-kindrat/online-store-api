@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DeliveryMethodCode } from '../delivery-method.js';
 import type { OrderNumber } from '../order-number.js';
 import { InvalidOrderTransitionError } from '../errors/invalid-order-transition.error.js';
+import { assertSubtotalWithinLimit } from '../order-limits.js';
 import {
   ALLOWED_ORDER_TRANSITIONS,
   CAPTURED_PAYMENT_STATUSES,
@@ -40,6 +41,7 @@ export class Order {
   ) {}
 
   static create(input: CreateOrderInput): Order {
+    assertSubtotalWithinLimit(input.subtotalMinor);
     const totalMinor =
       input.subtotalMinor - input.discountMinor + input.deliveryFeeMinor;
     return new Order(

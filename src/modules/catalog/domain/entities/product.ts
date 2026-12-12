@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { CATALOG_LIMITS } from '../catalog.constants.js';
+import { InvalidProductOrderLimitError } from '../errors/invalid-product-order-limit.error.js';
 import { InvalidProductPriceError } from '../errors/invalid-product-price.error.js';
 import type { ProductStatus } from '../product-status.js';
 
@@ -8,6 +10,7 @@ export interface CreateProductInput {
   description: string;
   priceMinor: number;
   status: ProductStatus;
+  maxPerOrder?: number;
 }
 
 export interface UpdateProductInput {
@@ -16,6 +19,7 @@ export interface UpdateProductInput {
   description?: string;
   priceMinor?: number;
   status?: ProductStatus;
+  maxPerOrder?: number;
 }
 
 export class Product {
@@ -26,10 +30,14 @@ export class Product {
     public description: string,
     public priceMinor: number,
     public status: ProductStatus,
+    public maxPerOrder: number,
   ) {}
 
   static create(input: CreateProductInput): Product {
     Product.assertPrice(input.priceMinor);
+    const maxPerOrder =
+      input.maxPerOrder ?? CATALOG_LIMITS.DEFAULT_MAX_PER_ORDER;
+    Product.assertMaxPerOrder(maxPerOrder);
     return new Product(
       randomUUID(),
       input.categoryId,
@@ -37,6 +45,7 @@ export class Product {
       input.description,
       input.priceMinor,
       input.status,
+      maxPerOrder,
     );
   }
 
@@ -57,6 +66,10 @@ export class Product {
     if (input.status !== undefined) {
       this.status = input.status;
     }
+    if (input.maxPerOrder !== undefined) {
+      Product.assertMaxPerOrder(input.maxPerOrder);
+      this.maxPerOrder = input.maxPerOrder;
+    }
   }
 
   archive(): void {
@@ -66,6 +79,16 @@ export class Product {
   private static assertPrice(priceMinor: number): void {
     if (priceMinor < 0) {
       throw new InvalidProductPriceError();
+    }
+  }
+
+  private static assertMaxPerOrder(maxPerOrder: number): void {
+    if (
+      !Number.isInteger(maxPerOrder) ||
+      maxPerOrder < 1 ||
+      maxPerOrder > CATALOG_LIMITS.MAX_PER_ORDER
+    ) {
+      throw new InvalidProductOrderLimitError();
     }
   }
 }

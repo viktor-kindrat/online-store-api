@@ -23,6 +23,7 @@ export interface CreateProductCommand {
   name: string;
   description: string;
   priceMinor: number;
+  maxPerOrder?: number;
   status?: ProductStatus;
   attributes?: ProductAttributeInput[];
 }
@@ -49,6 +50,9 @@ export class CreateProductUseCase {
       description: command.description,
       priceMinor: command.priceMinor,
       status: command.status ?? 'ACTIVE',
+      ...(command.maxPerOrder !== undefined
+        ? { maxPerOrder: command.maxPerOrder }
+        : {}),
     });
     await this.products.save(product);
     if (command.attributes) {

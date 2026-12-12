@@ -24,6 +24,7 @@ interface ProblemDetails {
   status: number;
   code: string;
   instance: string;
+  [extension: string]: string | number;
 }
 
 @Catch()
@@ -41,6 +42,7 @@ export class DomainExceptionFilter implements ExceptionFilter {
   private toProblem(exception: unknown, instance: string): ProblemDetails {
     if (exception instanceof DomainError) {
       return {
+        ...exception.details,
         type: 'about:blank',
         title: exception.message,
         status: KIND_STATUS[exception.kind],

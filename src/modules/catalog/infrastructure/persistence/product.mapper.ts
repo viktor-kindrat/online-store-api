@@ -9,6 +9,7 @@ export function toProductDomain(row: ProductOrmEntity): Product {
     row.description,
     row.priceMinor,
     row.status,
+    row.maxPerOrder,
   );
 }
 
@@ -20,5 +21,6 @@ export function toProductOrm(product: Product): ProductOrmEntity {
   row.description = product.description;
   row.priceMinor = product.priceMinor;
   row.status = product.status;
+  row.maxPerOrder = product.maxPerOrder;
   return row;
 }

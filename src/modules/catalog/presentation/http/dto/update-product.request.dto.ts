@@ -43,6 +43,12 @@ export class UpdateProductRequestDto {
   priceMinor?: number;
 
   @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(CATALOG_LIMITS.MAX_PER_ORDER)
+  maxPerOrder?: number;
+
+  @IsOptional()
   @IsIn([...PRODUCT_STATUSES])
   status?: ProductStatus;
 

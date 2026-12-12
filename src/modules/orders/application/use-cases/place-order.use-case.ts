@@ -29,6 +29,7 @@ import { Order } from '../../domain/entities/order.js';
 import { OrderItem } from '../../domain/entities/order-item.js';
 import { EmptyCartError } from '../../domain/errors/empty-cart.error.js';
 import { ProductUnavailableError } from '../../domain/errors/product-unavailable.error.js';
+import { assertItemQuantityWithinLimit } from '../../domain/order-limits.js';
 import type { ShippingAddress } from '../../domain/shipping-address.js';
 import {
   ORDER_NUMBER_GENERATOR,
@@ -75,6 +76,11 @@ export class PlaceOrderUseCase {
       if (!product) {
         throw new ProductUnavailableError();
       }
+      assertItemQuantityWithinLimit(
+        product.id,
+        line.quantity,
+        product.maxPerOrder,
+      );
       const item = new OrderItem(
         randomUUID(),
         product.id,

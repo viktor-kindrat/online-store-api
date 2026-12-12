@@ -19,6 +19,10 @@ import type { DeliveryMethodCode } from '../../domain/delivery-method.js';
 import { deliveryFeeOf } from '../../domain/delivery-method.js';
 import { EmptyCartError } from '../../domain/errors/empty-cart.error.js';
 import { ProductUnavailableError } from '../../domain/errors/product-unavailable.error.js';
+import {
+  assertItemQuantityWithinLimit,
+  assertSubtotalWithinLimit,
+} from '../../domain/order-limits.js';
 import type { QuoteLineView, QuoteView } from '../results/quote-view.js';
 
 export interface QuoteCheckoutCommand {
@@ -49,6 +53,11 @@ export class QuoteCheckoutUseCase {
       if (!product) {
         throw new ProductUnavailableError();
       }
+      assertItemQuantityWithinLimit(
+        product.id,
+        line.quantity,
+        product.maxPerOrder,
+      );
       const availableQuantity = await this.inventory.getAvailable(
         line.productId,
       );
@@ -63,6 +72,8 @@ export class QuoteCheckoutUseCase {
         lineTotalMinor,
       });
     }
+
+    assertSubtotalWithinLimit(subtotalMinor);
 
     let discountMinor = 0;
     if (command.promoCode) {

@@ -40,6 +40,7 @@ export class CatalogReaderAdapter implements CatalogReader {
       id: row.id,
       name: row.name,
       priceMinor: row.priceMinor,
+      maxPerOrder: row.maxPerOrder,
       primaryImageUrl: await this.primaryImageUrlOf(row.id),
     };
   }

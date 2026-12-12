@@ -72,6 +72,7 @@ export class GetProductUseCase {
       name: view.name,
       description: view.description,
       priceMinor: view.priceMinor,
+      maxPerOrder: view.maxPerOrder,
       status: view.status,
       primaryImageUrl: view.primaryImageUrl,
       images: imageViews,

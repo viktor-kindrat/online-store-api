@@ -23,6 +23,7 @@ export interface UpdateProductCommand {
   name?: string;
   description?: string;
   priceMinor?: number;
+  maxPerOrder?: number;
   status?: ProductStatus;
   attributes?: ProductAttributeInput[];
 }
@@ -55,6 +56,7 @@ export class UpdateProductUseCase {
       description: command.description,
       priceMinor: command.priceMinor,
       status: command.status,
+      maxPerOrder: command.maxPerOrder,
     });
     await this.products.save(product);
     if (command.attributes !== undefined) {

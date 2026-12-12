@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { InvalidOrderTransitionError } from '../errors/invalid-order-transition.error.js';
+import { OrderTotalLimitExceededError } from '../errors/order-total-limit-exceeded.error.js';
+import { ORDER_LIMITS } from '../order-limits.js';
 import { OrderNumber } from '../order-number.js';
 import { Order } from './order.js';
 import { OrderItem } from './order-item.js';
 
-function makeOrder(): Order {
+function makeOrder(subtotalMinor = 10000): Order {
   return Order.create({
     number: OrderNumber.of(1),
     customerId: 'customer-1',
-    items: [new OrderItem('item-1', 'product-1', 'Product', 10000, 1, null)],
-    subtotalMinor: 10000,
+    items: [new OrderItem('item-1', 'product-1', 'Product', subtotalMinor, 1, null)],
+    subtotalMinor,
     discountMinor: 0,
     deliveryMethod: 'PICKUP',
     deliveryFeeMinor: 0,
@@ -23,6 +25,17 @@ describe('Order', () => {
     const order = makeOrder();
     expect(order.status).toBe('PENDING_PAYMENT');
     expect(order.totalMinor).toBe(10000);
+  });
+
+  it('accepts a subtotal exactly at the maximum', () => {
+    const order = makeOrder(ORDER_LIMITS.MAX_SUBTOTAL_MINOR);
+    expect(order.subtotalMinor).toBe(ORDER_LIMITS.MAX_SUBTOTAL_MINOR);
+  });
+
+  it('rejects a subtotal above the maximum', () => {
+    expect(() => makeOrder(ORDER_LIMITS.MAX_SUBTOTAL_MINOR + 1)).toThrow(
+      OrderTotalLimitExceededError,
+    );
   });
 
   it('allows PENDING_PAYMENT to PAID', () => {
