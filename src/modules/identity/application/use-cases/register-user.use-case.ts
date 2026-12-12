@@ -30,11 +30,23 @@ export class RegisterUserUseCase {
     const email = command.email.toLowerCase();
     const existing = await this.users.findByEmail(email);
     if (existing) {
-      throw new EmailAlreadyRegisteredError();
+      return this.resumePendingRegistration(existing, command.password);
     }
     const passwordHash = await this.hasher.hash(command.password);
     const user = UserAccount.register(email, passwordHash);
     await this.users.save(user);
+    return this.verificationCodes.dispatch(user);
+  }
+
+  private async resumePendingRegistration(
+    user: UserAccount,
+    password: string,
+  ): Promise<PendingEmailVerificationView> {
+    const isSameRegistration =
+      !user.isEmailVerified && (await this.hasher.compare(password, user.passwordHash));
+    if (!isSameRegistration) {
+      throw new EmailAlreadyRegisteredError();
+    }
     return this.verificationCodes.dispatch(user);
   }
 }

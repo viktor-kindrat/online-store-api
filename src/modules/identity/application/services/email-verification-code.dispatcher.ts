@@ -37,12 +37,12 @@ export class EmailVerificationCodeDispatcher {
     const challenge = previous
       ? previous.reissue(codeHash, now)
       : EmailVerificationChallenge.issue(user.id, codeHash, now);
-    await this.challenges.save(challenge);
     await this.notifier.sendVerificationCode({
       email: user.email,
       code,
       expiresAt: challenge.expiresAt,
     });
+    await this.challenges.save(challenge);
     return toPendingEmailVerificationView(user.email, challenge);
   }
 }
