@@ -41,6 +41,7 @@ export class Order {
     public readonly shippingAddress: ShippingAddress,
     public readonly promotionId: string | null,
     public readonly createdAt: Date,
+    public paidAt: Date | null,
   ) {}
 
   static create(input: CreateOrderInput): Order {
@@ -62,11 +63,13 @@ export class Order {
       input.shippingAddress,
       input.promotionId,
       new Date(),
+      null,
     );
   }
 
-  markPaid(): void {
+  markPaid(paidAt: Date): void {
     this.transitionTo('PAID');
+    this.paidAt = paidAt;
   }
 
   cancel(): void {

@@ -11,10 +11,10 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import type { PaginatedResult } from '../../../../shared/application/pagination.js';
 import { Roles } from '../../../identity/public/index.js';
 import {
   ProductDetailView,
+  ProductListResponse,
   ProductView,
 } from '../../application/results/catalog-views.js';
 import { ArchiveProductUseCase } from '../../application/use-cases/archive-product.use-case.js';
@@ -38,7 +38,7 @@ export class AdminProductsController {
   ) {}
 
   @Get()
-  list(@Query() query: ProductQueryDto): Promise<PaginatedResult<ProductView>> {
+  list(@Query() query: ProductQueryDto): Promise<ProductListResponse> {
     return this.listProducts.execute(query, { includeAllStatuses: true });
   }
 

@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository, type FindOptionsWhere } from 'typeorm';
 import type { TransactionContext } from '../../../../shared/application/transaction.js';
 import { entityManagerOf } from '../../../../shared/infrastructure/typeorm-unit-of-work.js';
 import type { Order } from '../../domain/entities/order.js';
 import type { OrderStatus } from '../../domain/order-status.js';
-import type { OrderRepository } from '../../application/ports/order.repository.port.js';
+import type {
+  OrderPage,
+  OrderRepository,
+  OrderSearchCriteria,
+} from '../../application/ports/order.repository.port.js';
 import { OrderItemOrmEntity } from './order-item.orm-entity.js';
 import { OrderOrmEntity } from './order.orm-entity.js';
 import { toOrderDomain, toOrderItemOrm, toOrderOrm } from './order.mapper.js';
@@ -51,17 +55,18 @@ export class TypeOrmOrderRepository implements OrderRepository {
     return toOrderDomain(row, itemRows);
   }
 
-  async findByCustomer(customerId: string): Promise<Order[]> {
-    const rows = await this.orders.find({
-      where: { customerId },
-      order: { createdAt: 'DESC' },
+  async search(criteria: OrderSearchCriteria): Promise<OrderPage> {
+    const where: FindOptionsWhere<OrderOrmEntity> = {
+      ...(criteria.customerId ? { customerId: criteria.customerId } : {}),
+      ...(criteria.status ? { status: criteria.status } : {}),
+    };
+    const [rows, total] = await this.orders.findAndCount({
+      where,
+      order: { createdAt: 'DESC', id: 'DESC' },
+      skip: (criteria.page - 1) * criteria.limit,
+      take: criteria.limit,
     });
-    return this.loadWithItems(rows);
-  }
-
-  async findAll(): Promise<Order[]> {
-    const rows = await this.orders.find({ order: { createdAt: 'DESC' } });
-    return this.loadWithItems(rows);
+    return { orders: await this.loadWithItems(rows), total };
   }
 
   async setStatus(
@@ -72,12 +77,27 @@ export class TypeOrmOrderRepository implements OrderRepository {
     await entityManagerOf(tx).update(OrderOrmEntity, { id: orderId }, { status });
   }
 
+  async recordPayment(order: Order, tx: TransactionContext): Promise<void> {
+    await entityManagerOf(tx).update(
+      OrderOrmEntity,
+      { id: order.id },
+      { status: order.status, paidAt: order.paidAt },
+    );
+  }
+
   private async loadWithItems(rows: OrderOrmEntity[]): Promise<Order[]> {
-    const orders: Order[] = [];
-    for (const row of rows) {
-      const itemRows = await this.items.find({ where: { orderId: row.id } });
-      orders.push(toOrderDomain(row, itemRows));
+    if (rows.length === 0) {
+      return [];
     }
-    return orders;
+    const itemRows = await this.items.find({
+      where: { orderId: In(rows.map((row) => row.id)) },
+    });
+    const itemsByOrder = new Map<string, OrderItemOrmEntity[]>();
+    for (const item of itemRows) {
+      const bucket = itemsByOrder.get(item.orderId) ?? [];
+      bucket.push(item);
+      itemsByOrder.set(item.orderId, bucket);
+    }
+    return rows.map((row) => toOrderDomain(row, itemsByOrder.get(row.id) ?? []));
   }
 }

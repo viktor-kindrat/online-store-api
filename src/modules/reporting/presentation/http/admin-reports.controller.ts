@@ -8,7 +8,7 @@ import {
   SalesByCategoryView,
   TopProductView,
 } from '../../application/results/report-views.js';
-import { RevenueQueryDto } from './dto/revenue-query.dto.js';
+import { ReportPeriodQueryDto } from './dto/report-period-query.dto.js';
 import { TopProductsQueryDto } from './dto/top-products-query.dto.js';
 
 @Roles('ADMIN')
@@ -21,17 +21,19 @@ export class AdminReportsController {
   ) {}
 
   @Get('revenue')
-  revenue(@Query() query: RevenueQueryDto): Promise<RevenueReportView> {
+  revenue(@Query() query: ReportPeriodQueryDto): Promise<RevenueReportView> {
     return this.getRevenueReport.execute(query);
   }
 
   @Get('sales-by-category')
-  salesByCategory(): Promise<SalesByCategoryView[]> {
-    return this.getSalesByCategory.execute();
+  salesByCategory(
+    @Query() query: ReportPeriodQueryDto,
+  ): Promise<SalesByCategoryView[]> {
+    return this.getSalesByCategory.execute(query);
   }
 
   @Get('top-products')
   topProducts(@Query() query: TopProductsQueryDto): Promise<TopProductView[]> {
-    return this.getTopProducts.execute(query.limit);
+    return this.getTopProducts.execute(query);
   }
 }

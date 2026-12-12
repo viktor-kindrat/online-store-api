@@ -17,6 +17,8 @@ function setup(user: UserAccount | null, challenge: EmailVerificationChallenge |
   const users = {
     findByEmail: vi.fn<UserAccountRepository['findByEmail']>().mockResolvedValue(user),
     findById: vi.fn<UserAccountRepository['findById']>(),
+    findRegisteredById: vi.fn<UserAccountRepository['findRegisteredById']>(),
+    search: vi.fn<UserAccountRepository['search']>(),
     save: vi.fn<UserAccountRepository['save']>().mockResolvedValue(),
   };
   const challenges = {

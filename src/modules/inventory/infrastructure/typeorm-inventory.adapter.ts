@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import type { TransactionContext } from '../../../shared/application/transaction.js';
 import { entityManagerOf } from '../../../shared/infrastructure/typeorm-unit-of-work.js';
 import type {
@@ -145,8 +145,10 @@ export class TypeOrmInventoryAdapter implements InventoryPort {
     await this.balances.save(balance);
   }
 
-  async listBalances(): Promise<StockBalanceView[]> {
-    const rows = await this.balances.find();
+  async listBalances(productIds?: readonly string[]): Promise<StockBalanceView[]> {
+    const rows = await this.balances.find(
+      productIds ? { where: { productId: In([...productIds]) } } : {},
+    );
     return rows.map((row) => ({
       productId: row.productId,
       onHand: row.onHand,

@@ -3,6 +3,10 @@ import {
   REPORT_READ_PORT,
   type ReportReadPort,
 } from '../ports/report-read.port.js';
+import {
+  resolveReportPeriod,
+  type ReportPeriodQuery,
+} from '../report-period.js';
 import type { SalesByCategoryView } from '../results/report-views.js';
 
 @Injectable()
@@ -11,7 +15,7 @@ export class GetSalesByCategoryUseCase {
     @Inject(REPORT_READ_PORT) private readonly reports: ReportReadPort,
   ) {}
 
-  execute(): Promise<SalesByCategoryView[]> {
-    return this.reports.getSalesByCategory();
+  execute(query: ReportPeriodQuery): Promise<SalesByCategoryView[]> {
+    return this.reports.getSalesByCategory(resolveReportPeriod(query));
   }
 }

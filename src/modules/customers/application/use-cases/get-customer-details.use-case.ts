@@ -8,7 +8,10 @@ import {
   CUSTOMER_PROFILE_REPOSITORY,
   type CustomerProfileRepository,
 } from '../ports/customer-profile.repository.port.js';
-import type { CustomerDetailsView } from '../results/customer-views.js';
+import {
+  toCustomerDetailsView,
+  type CustomerDetailsView,
+} from '../results/customer-views.js';
 
 @Injectable()
 export class GetCustomerDetailsUseCase {
@@ -26,12 +29,6 @@ export class GetCustomerDetailsUseCase {
     if (!contact) {
       throw new CustomerNotFoundError();
     }
-    return {
-      userId: contact.id,
-      email: contact.email,
-      firstName: profile?.firstName ?? null,
-      lastName: profile?.lastName ?? null,
-      phone: profile?.phone ?? null,
-    };
+    return toCustomerDetailsView(contact, profile);
   }
 }

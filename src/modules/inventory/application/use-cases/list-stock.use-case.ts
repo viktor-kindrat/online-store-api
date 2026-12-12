@@ -11,7 +11,7 @@ export class ListStockUseCase {
     @Inject(INVENTORY_PORT) private readonly inventory: InventoryPort,
   ) {}
 
-  execute(): Promise<StockBalanceView[]> {
-    return this.inventory.listBalances();
+  execute(productIds?: readonly string[]): Promise<StockBalanceView[]> {
+    return this.inventory.listBalances(productIds);
   }
 }

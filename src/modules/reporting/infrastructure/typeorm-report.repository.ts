@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { SOLD_ORDER_STATUSES } from '../application/report.constants.js';
 import type {
+  ReportPeriod,
   ReportReadPort,
   RevenueTotals,
   SalesByCategoryRow,
@@ -31,15 +32,15 @@ interface TopProductQueryRow {
 export class TypeOrmReportRepository implements ReportReadPort {
   constructor(private readonly dataSource: DataSource) {}
 
-  async getRevenue(from: Date, to: Date): Promise<RevenueTotals> {
+  async getRevenue(period: ReportPeriod): Promise<RevenueTotals> {
     const rows = (await this.dataSource.query(
       `SELECT COALESCE(SUM(o."totalMinor"::bigint), 0) AS "totalMinor",
               COUNT(*) AS "orderCount"
        FROM orders o
        WHERE o.status = ANY($1)
-         AND o."createdAt" >= $2
-         AND o."createdAt" <= $3`,
-      [[...SOLD_ORDER_STATUSES], from, to],
+         AND o."paidAt" >= $2
+         AND o."paidAt" <= $3`,
+      [[...SOLD_ORDER_STATUSES], period.from, period.to],
     )) as RevenueQueryRow[];
     const row = rows[0];
     return {
@@ -48,7 +49,7 @@ export class TypeOrmReportRepository implements ReportReadPort {
     };
   }
 
-  async getSalesByCategory(): Promise<SalesByCategoryRow[]> {
+  async getSalesByCategory(period: ReportPeriod): Promise<SalesByCategoryRow[]> {
     const rows = (await this.dataSource.query(
       `SELECT c.id AS "categoryId",
               c.name AS "categoryName",
@@ -59,9 +60,11 @@ export class TypeOrmReportRepository implements ReportReadPort {
        JOIN products p ON p.id = oi."productId"
        JOIN categories c ON c.id = p."categoryId"
        WHERE o.status = ANY($1)
+         AND o."paidAt" >= $2
+         AND o."paidAt" <= $3
        GROUP BY c.id, c.name
        ORDER BY "revenueMinor" DESC`,
-      [[...SOLD_ORDER_STATUSES]],
+      [[...SOLD_ORDER_STATUSES], period.from, period.to],
     )) as SalesByCategoryQueryRow[];
     return rows.map((row) => ({
       categoryId: row.categoryId,
@@ -71,7 +74,10 @@ export class TypeOrmReportRepository implements ReportReadPort {
     }));
   }
 
-  async getTopProducts(limit: number): Promise<TopProductRow[]> {
+  async getTopProducts(
+    period: ReportPeriod,
+    limit: number,
+  ): Promise<TopProductRow[]> {
     const rows = (await this.dataSource.query(
       `SELECT oi."productId" AS "productId",
               oi."productName" AS "productName",
@@ -80,10 +86,12 @@ export class TypeOrmReportRepository implements ReportReadPort {
        FROM order_items oi
        JOIN orders o ON o.id = oi."orderId"
        WHERE o.status = ANY($1)
+         AND o."paidAt" >= $2
+         AND o."paidAt" <= $3
        GROUP BY oi."productId", oi."productName"
        ORDER BY "unitsSold" DESC
-       LIMIT $2`,
-      [[...SOLD_ORDER_STATUSES], limit],
+       LIMIT $4`,
+      [[...SOLD_ORDER_STATUSES], period.from, period.to, limit],
     )) as TopProductQueryRow[];
     return rows.map((row) => ({
       productId: row.productId,

@@ -41,6 +41,11 @@ export class OrderOrmEntity {
   @Column({ type: 'uuid', nullable: true })
   promotionId!: string | null;
 
+  @Index('IDX_orders_createdAt')
   @Column({ type: 'timestamptz' })
   createdAt!: Date;
+
+  @Index('IDX_orders_paidAt')
+  @Column({ type: 'timestamptz', nullable: true })
+  paidAt!: Date | null;
 }

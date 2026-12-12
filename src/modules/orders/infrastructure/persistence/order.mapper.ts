@@ -33,6 +33,7 @@ export function toOrderDomain(
     row.shippingAddress,
     row.promotionId,
     row.createdAt,
+    row.paidAt,
   );
 }
 
@@ -50,6 +51,7 @@ export function toOrderOrm(order: Order): OrderOrmEntity {
   row.shippingAddress = order.shippingAddress;
   row.promotionId = order.promotionId;
   row.createdAt = order.createdAt;
+  row.paidAt = order.paidAt;
   return row;
 }
 

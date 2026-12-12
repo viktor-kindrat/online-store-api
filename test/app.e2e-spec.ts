@@ -334,9 +334,9 @@ describe('Online store purchase flow (e2e)', () => {
       const rows = (await dataSource.query(
         `INSERT INTO orders (id, number, "customerId", status, "subtotalMinor", "discountMinor",
                              "deliveryMethod", "deliveryFeeMinor", "totalMinor", "shippingAddress",
-                             "promotionId", "createdAt")
+                             "promotionId", "createdAt", "paidAt")
          VALUES (gen_random_uuid(), nextval('order_number_seq'), gen_random_uuid(), 'PAID',
-                 500000000, 0, 'COURIER', 5000, $1, '{}'::jsonb, NULL, now())
+                 500000000, 0, 'COURIER', 5000, $1, '{}'::jsonb, NULL, now(), now())
          RETURNING id`,
         [maxOrderTotalMinor],
       )) as Array<{ id: string }>;

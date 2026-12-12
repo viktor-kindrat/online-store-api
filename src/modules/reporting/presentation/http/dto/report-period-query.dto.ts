@@ -1,6 +1,6 @@
 import { IsISO8601, IsOptional } from 'class-validator';
 
-export class RevenueQueryDto {
+export class ReportPeriodQueryDto {
   @IsOptional()
   @IsISO8601()
   from?: string;

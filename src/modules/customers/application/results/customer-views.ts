@@ -1,3 +1,4 @@
+import type { UserContact } from '../../../identity/public/index.js';
 import type { CustomerAddress } from '../../domain/entities/customer-address.js';
 import type { CustomerProfile } from '../../domain/entities/customer-profile.js';
 
@@ -19,9 +20,34 @@ export class CustomerAddressView {
 export class CustomerDetailsView {
   userId: string;
   email: string;
+  emailVerified: boolean;
+  registeredAt: string;
   firstName: string | null;
   lastName: string | null;
   phone: string | null;
+}
+
+export class CustomerListResponse {
+  items: CustomerDetailsView[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export function toCustomerDetailsView(
+  contact: UserContact,
+  profile: CustomerProfile | null,
+): CustomerDetailsView {
+  return {
+    userId: contact.id,
+    email: contact.email,
+    emailVerified: contact.emailVerified,
+    registeredAt: contact.registeredAt.toISOString(),
+    firstName: profile?.firstName ?? null,
+    lastName: profile?.lastName ?? null,
+    phone: profile?.phone ?? null,
+  };
 }
 
 export function toCustomerProfileView(

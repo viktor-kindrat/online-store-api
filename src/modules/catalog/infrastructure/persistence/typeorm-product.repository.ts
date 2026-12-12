@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { containsPattern } from '../../../../shared/infrastructure/like-pattern.js';
 import type { Product } from '../../domain/entities/product.js';
 import type {
   ProductListFilter,
@@ -36,7 +37,7 @@ export class TypeOrmProductRepository implements ProductRepository {
     }
     if (filter.search) {
       query.andWhere('product.name ILIKE :search', {
-        search: `%${filter.search}%`,
+        search: containsPattern(filter.search),
       });
     }
     const direction = filter.sortOrder === 'desc' ? 'DESC' : 'ASC';

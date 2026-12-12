@@ -21,6 +21,8 @@ function makeOrder(subtotalMinor = 10000): Order {
   });
 }
 
+const PAID_AT = new Date('2026-12-01T12:00:00.000Z');
+
 describe('Order', () => {
   it('starts PENDING_PAYMENT with a computed total', () => {
     const order = makeOrder();
@@ -70,16 +72,17 @@ describe('Order', () => {
     expect(order.totalMinor).toBe(5000);
   });
 
-  it('allows PENDING_PAYMENT to PAID', () => {
+  it('allows PENDING_PAYMENT to PAID and records when it was paid', () => {
     const order = makeOrder();
-    order.markPaid();
+    order.markPaid(PAID_AT);
     expect(order.status).toBe('PAID');
+    expect(order.paidAt).toBe(PAID_AT);
   });
 
   it('rejects paying an order twice', () => {
     const order = makeOrder();
-    order.markPaid();
-    expect(() => order.markPaid()).toThrow(InvalidOrderTransitionError);
+    order.markPaid(PAID_AT);
+    expect(() => order.markPaid(PAID_AT)).toThrow(InvalidOrderTransitionError);
   });
 
   it('cancels an unpaid order', () => {
@@ -92,13 +95,13 @@ describe('Order', () => {
 
   it('cancels a paid or processing order that still needs a refund', () => {
     const paid = makeOrder();
-    paid.markPaid();
+    paid.markPaid(PAID_AT);
     expect(paid.hasCapturedPayment()).toBe(true);
     paid.cancel();
     expect(paid.status).toBe('CANCELLED');
 
     const processing = makeOrder();
-    processing.markPaid();
+    processing.markPaid(PAID_AT);
     processing.changeStatus('PROCESSING');
     expect(processing.canBeCancelled()).toBe(true);
     processing.cancel();
@@ -107,7 +110,7 @@ describe('Order', () => {
 
   it('rejects cancelling an order once it has been shipped', () => {
     const order = makeOrder();
-    order.markPaid();
+    order.markPaid(PAID_AT);
     order.changeStatus('PROCESSING');
     order.changeStatus('SHIPPED');
     expect(order.canBeCancelled()).toBe(false);

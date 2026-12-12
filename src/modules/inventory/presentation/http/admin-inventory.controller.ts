@@ -5,12 +5,14 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Query,
 } from '@nestjs/common';
 import { Roles } from '../../../identity/public/index.js';
 import { StockBalanceView } from '../../application/results/inventory-views.js';
 import { AdjustStockUseCase } from '../../application/use-cases/adjust-stock.use-case.js';
 import { ListStockUseCase } from '../../application/use-cases/list-stock.use-case.js';
 import { AdjustStockRequestDto } from './dto/adjust-stock.request.dto.js';
+import { StockQueryDto } from './dto/stock-query.dto.js';
 
 @Roles('ADMIN')
 @Controller('admin/inventory')
@@ -21,8 +23,8 @@ export class AdminInventoryController {
   ) {}
 
   @Get()
-  list(): Promise<StockBalanceView[]> {
-    return this.listStock.execute();
+  list(@Query() query: StockQueryDto): Promise<StockBalanceView[]> {
+    return this.listStock.execute(query.productId);
   }
 
   @Post('adjustments')

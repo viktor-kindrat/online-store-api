@@ -18,6 +18,8 @@ function setup(existing: UserAccount | null) {
   const users = {
     findByEmail: vi.fn<UserAccountRepository['findByEmail']>().mockResolvedValue(existing),
     findById: vi.fn<UserAccountRepository['findById']>(),
+    findRegisteredById: vi.fn<UserAccountRepository['findRegisteredById']>(),
+    search: vi.fn<UserAccountRepository['search']>(),
     save: vi.fn<UserAccountRepository['save']>().mockResolvedValue(),
   };
   const hasher: PasswordHasher = {

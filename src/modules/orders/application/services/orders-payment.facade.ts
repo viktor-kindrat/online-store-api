@@ -49,8 +49,8 @@ export class OrdersPaymentFacade implements OrdersPort {
     if (order.status !== 'PENDING_PAYMENT') {
       return 'ALREADY_PAID';
     }
-    order.markPaid();
-    await this.orders.setStatus(order.id, order.status, tx);
+    order.markPaid(new Date());
+    await this.orders.recordPayment(order, tx);
     return 'PAID';
   }
 

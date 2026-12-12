@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   UseInterceptors,
 } from '@nestjs/common';
 import {
@@ -15,6 +16,8 @@ import {
   type AuthenticatedUser,
 } from '../../../identity/public/index.js';
 import { IdempotencyInterceptor } from '../../../../shared/idempotency/idempotency.interceptor.js';
+import { PaginationQueryDto } from '../../../../shared/presentation/pagination.js';
+import { OrderListResponse } from '../../application/results/order-list-response.js';
 import { OrderView } from '../../application/results/order-view.js';
 import { GetOrderUseCase } from '../../application/use-cases/get-order.use-case.js';
 import { ListOrdersUseCase } from '../../application/use-cases/list-orders.use-case.js';
@@ -46,8 +49,15 @@ export class OrdersController {
   }
 
   @Get()
-  list(@CurrentUser() user: AuthenticatedUser): Promise<OrderView[]> {
-    return this.listOrders.execute(user.id);
+  list(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: PaginationQueryDto,
+  ): Promise<OrderListResponse> {
+    return this.listOrders.execute({
+      customerId: user.id,
+      page: query.page,
+      limit: query.limit,
+    });
   }
 
   @Get(':id')

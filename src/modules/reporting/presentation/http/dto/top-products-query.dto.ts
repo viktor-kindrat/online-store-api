@@ -1,7 +1,8 @@
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { ReportPeriodQueryDto } from './report-period-query.dto.js';
 
-export class TopProductsQueryDto {
+export class TopProductsQueryDto extends ReportPeriodQueryDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()

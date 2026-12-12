@@ -21,6 +21,6 @@ export interface InventoryPort {
   returnCommittedStock(orderId: string, tx: TransactionContext): Promise<void>;
   getAvailable(productId: string): Promise<number>;
   setOnHand(productId: string, onHand: number): Promise<void>;
-  listBalances(): Promise<StockBalanceView[]>;
+  listBalances(productIds?: readonly string[]): Promise<StockBalanceView[]>;
   findExpiredReservationOrderIds(before: Date): Promise<string[]>;
 }

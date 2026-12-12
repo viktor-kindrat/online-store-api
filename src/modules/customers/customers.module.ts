@@ -4,6 +4,7 @@ import { IdentityModule } from '../identity/identity.module.js';
 import { CUSTOMER_ADDRESS_REPOSITORY } from './application/ports/customer-address.repository.port.js';
 import { CUSTOMER_PROFILE_REPOSITORY } from './application/ports/customer-profile.repository.port.js';
 import { GetCustomerDetailsUseCase } from './application/use-cases/get-customer-details.use-case.js';
+import { ListCustomersUseCase } from './application/use-cases/list-customers.use-case.js';
 import { AddMyAddressUseCase } from './application/use-cases/add-my-address.use-case.js';
 import { GetMyProfileUseCase } from './application/use-cases/get-my-profile.use-case.js';
 import { ListMyAddressesUseCase } from './application/use-cases/list-my-addresses.use-case.js';
@@ -39,6 +40,7 @@ import { CustomersController } from './presentation/http/customers.controller.js
     UpdateMyAddressUseCase,
     RemoveMyAddressUseCase,
     GetCustomerDetailsUseCase,
+    ListCustomersUseCase,
     {
       provide: CUSTOMER_PROFILE_REPOSITORY,
       useClass: TypeOrmCustomerProfileRepository,

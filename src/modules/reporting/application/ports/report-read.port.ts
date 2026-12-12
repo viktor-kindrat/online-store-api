@@ -1,5 +1,10 @@
 export const REPORT_READ_PORT = 'REPORT_READ_PORT';
 
+export interface ReportPeriod {
+  from: Date;
+  to: Date;
+}
+
 export interface RevenueTotals {
   totalMinor: number;
   orderCount: number;
@@ -20,7 +25,7 @@ export interface TopProductRow {
 }
 
 export interface ReportReadPort {
-  getRevenue(from: Date, to: Date): Promise<RevenueTotals>;
-  getSalesByCategory(): Promise<SalesByCategoryRow[]>;
-  getTopProducts(limit: number): Promise<TopProductRow[]>;
+  getRevenue(period: ReportPeriod): Promise<RevenueTotals>;
+  getSalesByCategory(period: ReportPeriod): Promise<SalesByCategoryRow[]>;
+  getTopProducts(period: ReportPeriod, limit: number): Promise<TopProductRow[]>;
 }

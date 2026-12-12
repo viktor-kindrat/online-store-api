@@ -3,12 +3,11 @@ import {
   REPORT_READ_PORT,
   type ReportReadPort,
 } from '../ports/report-read.port.js';
+import {
+  resolveReportPeriod,
+  type ReportPeriodQuery,
+} from '../report-period.js';
 import type { RevenueReportView } from '../results/report-views.js';
-
-export interface GetRevenueReportQuery {
-  from?: string;
-  to?: string;
-}
 
 @Injectable()
 export class GetRevenueReportUseCase {
@@ -16,13 +15,12 @@ export class GetRevenueReportUseCase {
     @Inject(REPORT_READ_PORT) private readonly reports: ReportReadPort,
   ) {}
 
-  async execute(query: GetRevenueReportQuery): Promise<RevenueReportView> {
-    const from = query.from ? new Date(query.from) : new Date(0);
-    const to = query.to ? new Date(query.to) : new Date();
-    const totals = await this.reports.getRevenue(from, to);
+  async execute(query: ReportPeriodQuery): Promise<RevenueReportView> {
+    const period = resolveReportPeriod(query);
+    const totals = await this.reports.getRevenue(period);
     return {
-      from: from.toISOString(),
-      to: to.toISOString(),
+      from: period.from.toISOString(),
+      to: period.to.toISOString(),
       totalMinor: totals.totalMinor,
       orderCount: totals.orderCount,
     };
