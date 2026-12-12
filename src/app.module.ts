@@ -1,13 +1,15 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { Redis } from 'ioredis';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { CacheModule } from './infrastructure/cache/cache.module.js';
-import { validateEnv } from './infrastructure/config/env.schema.js';
+import { type Env, validateEnv } from './infrastructure/config/env.schema.js';
+import { RedisThrottlerStorage } from './infrastructure/throttling/redis-throttler.storage.js';
 import { DatabaseModule } from './infrastructure/database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { CartModule } from './modules/cart/cart.module.js';
@@ -33,9 +35,22 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'online-store-api',
     }),
     ScheduleModule.forRoot(),
-    ThrottlerModule.forRoot({
-      throttlers: [{ ttl: 60000, limit: 120 }],
-      skipIf: () => process.env.NODE_ENV === 'test',
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => {
+        const redisUrl = config.get('REDIS_URL', { infer: true });
+        return {
+          throttlers: [{ ttl: 60000, limit: 120 }],
+          skipIf: () => config.get('NODE_ENV', { infer: true }) === 'test',
+          ...(redisUrl
+            ? {
+                storage: new RedisThrottlerStorage(
+                  new Redis(redisUrl, { maxRetriesPerRequest: 1 }),
+                ),
+              }
+            : {}),
+        };
+      },
     }),
     DatabaseModule,
     CacheModule,
