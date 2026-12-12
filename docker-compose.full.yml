@@ -59,10 +59,8 @@ services:
       - "8081:3000"
 
   web:
-    build:
-      context: ../online-store-web
-      args:
-        NEXT_PUBLIC_API_URL: http://localhost:8081/api/v1
+    image: ghcr.io/viktor-kindrat/online-store-web:${WEB_IMAGE_TAG:-latest}
+    pull_policy: always
     depends_on:
       - api
     environment:
