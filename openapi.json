@@ -1,27 +1,6 @@
 {
   "openapi": "3.0.0",
   "paths": {
-    "/api/v1": {
-      "get": {
-        "operationId": "AppController_getHello_v1",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "App"
-        ]
-      }
-    },
     "/api/v1/health": {
       "get": {
         "operationId": "HealthController_check_v1",
@@ -2204,6 +2183,10 @@
           },
           "code": {
             "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 100
           }
         },
         "required": [
