@@ -9,6 +9,7 @@ import {
   TOKEN_SERVICE,
   type TokenService,
 } from '../src/modules/identity/application/ports/token-service.port.js';
+import { registerVerifiedCustomer } from './support/email-verification.js';
 
 const TABLES = [
   'payment_attempts',
@@ -63,16 +64,15 @@ describe('Online store purchase flow (e2e)', () => {
     await app.close();
   });
 
-  it('registers a customer', async () => {
-    const response = await request(server())
-      .post('/api/v1/auth/register')
-      .send({ email: 'buyer@example.com', password: 'customer123' })
-      .expect(201);
-    const body = response.body as { id: string; role: string };
-    expect(body.role).toBe('CUSTOMER');
+  it('registers a customer with a verified email', async () => {
+    const customerId = await registerVerifiedCustomer(
+      app,
+      'buyer@example.com',
+      'customer123',
+    );
     const tokens = app.get<TokenService>(TOKEN_SERVICE);
     customerToken = await tokens.issueAccessToken({
-      sub: body.id,
+      sub: customerId,
       role: 'CUSTOMER',
     });
   });

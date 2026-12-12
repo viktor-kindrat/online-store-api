@@ -10,6 +10,7 @@ import {
   TOKEN_SERVICE,
   type TokenService,
 } from '../src/modules/identity/application/ports/token-service.port.js';
+import { registerVerifiedCustomer } from './support/email-verification.js';
 
 type App = Parameters<typeof request>[0];
 
@@ -56,12 +57,13 @@ describe('Reservation expiry (e2e)', () => {
       role: 'ADMIN',
     });
 
-    const registration = await request(server())
-      .post('/api/v1/auth/register')
-      .send({ email: 'expiry-buyer@example.com', password: 'customer123' })
-      .expect(201);
+    const customerId = await registerVerifiedCustomer(
+      app,
+      'expiry-buyer@example.com',
+      'customer123',
+    );
     customerToken = await tokens.issueAccessToken({
-      sub: (registration.body as { id: string }).id,
+      sub: customerId,
       role: 'CUSTOMER',
     });
   });

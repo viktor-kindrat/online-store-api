@@ -1,0 +1,33 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import type { Env } from '../../../../infrastructure/config/env.schema.js';
+import type { VerificationCodeService } from '../../application/ports/verification-code.service.port.js';
+import { EMAIL_VERIFICATION_POLICY } from '../../domain/email-verification.policy.js';
+
+const CODE_UPPER_BOUND = 10 ** EMAIL_VERIFICATION_POLICY.codeLength;
+
+@Injectable()
+export class HmacVerificationCodeService implements VerificationCodeService {
+  private readonly secret: string;
+
+  constructor(config: ConfigService<Env, true>) {
+    this.secret = config.get('JWT_ACCESS_SECRET', { infer: true });
+  }
+
+  generate(): string {
+    return randomInt(0, CODE_UPPER_BOUND)
+      .toString()
+      .padStart(EMAIL_VERIFICATION_POLICY.codeLength, '0');
+  }
+
+  hash(userId: string, code: string): string {
+    return createHmac('sha256', this.secret).update(`${userId}:${code}`).digest('hex');
+  }
+
+  matches(userId: string, code: string, codeHash: string): boolean {
+    const candidate = Buffer.from(this.hash(userId, code), 'hex');
+    const expected = Buffer.from(codeHash, 'hex');
+    return candidate.length === expected.length && timingSafeEqual(candidate, expected);
+  }
+}

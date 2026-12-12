@@ -138,6 +138,24 @@ pnpm start:dev                  # http://localhost:3000, API prefix /api/v1
 
 Health check: `GET /api/v1/health`.
 
+### Email
+
+Registration sends a 6-digit email verification code (valid 10 min, resend cooldown 60 s, max 5 sends per hour, max 5 wrong attempts per code); a session is issued only after `POST /api/v1/auth/email-verification/confirm`, and `POST /api/v1/orders` requires a verified email. Delivery is picked by `MAIL_TRANSPORT`:
+
+- `log` (default) — subject (with the code) and text body go to the API log;
+- `file` — every mail is written to `MAIL_FILE_DIR` (`storage/mail`), handy for previewing the HTML;
+- `smtp` — set `SMTP_URL`; `ses` — Amazon SES in `AWS_REGION` with the standard AWS credentials;
+- `memory` — used by the e2e tests.
+
+Mails share one branded layout (`src/modules/notifications/infrastructure/templates`), so a new mail is a `Mailable` that composes content blocks.
+
+`MAIL_TEMPLATE_SOURCE` picks who renders the mail:
+
+- `local` (default) — the API renders the branded layout and sends it through `MAIL_TRANSPORT`;
+- `brevo` — the API only sends params (`code`, `expiresInMinutes`, `verifyUrl`, `storeUrl`) to a Brevo transactional template through the Brevo API; set `BREVO_API_KEY` (an API v3 key, not the SMTP key) and `BREVO_EMAIL_VERIFICATION_TEMPLATE_ID`.
+
+`pnpm mail:brevo-templates` writes the Brevo template drafts (HTML with `{{ params.* }}` placeholders and the subject) into `storage/brevo-templates/`, rendered from the same layout and copy as the local mails; paste them into Brevo → Templates → New template → Paste your code. Store links and the logo in the draft point to `{{ params.storeUrl }}`, so one template serves every environment.
+
 ### Database (TypeORM)
 
 ```bash

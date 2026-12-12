@@ -732,6 +732,7 @@ async function seedAdmin(): Promise<void> {
     SALT_ROUNDS,
   );
   admin.role = 'ADMIN';
+  admin.emailVerifiedAt = new Date();
   await users.save(admin);
 }
 

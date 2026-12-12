@@ -22,6 +22,7 @@ export default defineConfig({
       REFRESH_TTL_DAYS: '7',
       ADMIN_EMAIL: 'admin@example.com',
       ADMIN_PASSWORD: 'admin12345',
+      MAIL_TRANSPORT: 'memory',
     },
   },
 });

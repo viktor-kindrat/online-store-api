@@ -3,6 +3,7 @@ export {
   CurrentUser,
   type AuthenticatedUser,
 } from '../presentation/http/decorators/current-user.decorator.js';
+export { RequireVerifiedEmail } from '../presentation/http/decorators/require-verified-email.decorator.js';
 export { Public } from '../presentation/http/decorators/public.decorator.js';
 export { Roles } from '../presentation/http/decorators/roles.decorator.js';
 export {

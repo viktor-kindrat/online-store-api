@@ -4,7 +4,9 @@ export type DomainErrorKind =
   | 'unauthorized'
   | 'forbidden'
   | 'validation'
-  | 'unprocessable';
+  | 'unprocessable'
+  | 'too_many_requests'
+  | 'unavailable';
 
 export type DomainErrorDetails = Readonly<Record<string, string | number>>;
 

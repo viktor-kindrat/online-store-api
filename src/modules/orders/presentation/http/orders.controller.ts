@@ -9,7 +9,11 @@ import {
   Post,
   UseInterceptors,
 } from '@nestjs/common';
-import { CurrentUser, type AuthenticatedUser } from '../../../identity/public/index.js';
+import {
+  CurrentUser,
+  RequireVerifiedEmail,
+  type AuthenticatedUser,
+} from '../../../identity/public/index.js';
 import { IdempotencyInterceptor } from '../../../../shared/idempotency/idempotency.interceptor.js';
 import { OrderView } from '../../application/results/order-view.js';
 import { GetOrderUseCase } from '../../application/use-cases/get-order.use-case.js';
@@ -26,6 +30,7 @@ export class OrdersController {
   ) {}
 
   @Post()
+  @RequireVerifiedEmail()
   @HttpCode(HttpStatus.CREATED)
   @UseInterceptors(IdempotencyInterceptor)
   place(

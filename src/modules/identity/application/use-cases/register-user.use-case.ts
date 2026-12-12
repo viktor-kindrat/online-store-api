@@ -9,6 +9,8 @@ import {
   USER_ACCOUNT_REPOSITORY,
   type UserAccountRepository,
 } from '../ports/user-account.repository.port.js';
+import type { PendingEmailVerificationView } from '../results/pending-email-verification-view.js';
+import { EmailVerificationCodeDispatcher } from '../services/email-verification-code.dispatcher.js';
 
 export interface RegisterUserCommand {
   email: string;
@@ -21,9 +23,10 @@ export class RegisterUserUseCase {
     @Inject(USER_ACCOUNT_REPOSITORY)
     private readonly users: UserAccountRepository,
     @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasher,
+    private readonly verificationCodes: EmailVerificationCodeDispatcher,
   ) {}
 
-  async execute(command: RegisterUserCommand): Promise<UserAccount> {
+  async execute(command: RegisterUserCommand): Promise<PendingEmailVerificationView> {
     const email = command.email.toLowerCase();
     const existing = await this.users.findByEmail(email);
     if (existing) {
@@ -32,6 +35,6 @@ export class RegisterUserUseCase {
     const passwordHash = await this.hasher.hash(command.password);
     const user = UserAccount.register(email, passwordHash);
     await this.users.save(user);
-    return user;
+    return this.verificationCodes.dispatch(user);
   }
 }

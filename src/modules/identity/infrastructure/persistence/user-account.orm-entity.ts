@@ -16,6 +16,9 @@ export class UserAccountOrmEntity {
   @Column({ type: 'varchar', length: 20 })
   role!: UserRole;
 
+  @Column({ type: 'timestamptz', nullable: true })
+  emailVerifiedAt!: Date | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 }

@@ -37,6 +37,14 @@ export const envSchema = z.object({
   WAYFORPAY_DOMAIN: z.string().optional(),
   PUBLIC_API_URL: z.string().min(1).default('http://localhost:3000'),
   WEB_PUBLIC_URL: z.string().min(1).default('http://localhost:3000'),
+  MAIL_TRANSPORT: z.enum(['log', 'file', 'memory', 'smtp', 'ses']).default('log'),
+  MAIL_FROM_ADDRESS: z.string().email().default('no-reply@mh.khvis.dev'),
+  MAIL_FROM_NAME: z.string().min(1).default('M&H'),
+  MAIL_FILE_DIR: z.string().min(1).default('storage/mail'),
+  SMTP_URL: z.string().optional(),
+  MAIL_TEMPLATE_SOURCE: z.enum(['local', 'brevo']).default('local'),
+  BREVO_API_KEY: z.string().optional(),
+  BREVO_EMAIL_VERIFICATION_TEMPLATE_ID: z.coerce.number().int().positive().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
