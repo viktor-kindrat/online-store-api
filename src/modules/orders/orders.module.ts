@@ -5,6 +5,7 @@ import { CatalogModule } from '../catalog/catalog.module.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
 import { PromotionsModule } from '../promotions/promotions.module.js';
 import { IdempotencyModule } from '../../shared/idempotency/idempotency.module.js';
+import { ORDER_NUMBER_GENERATOR } from './application/ports/order-number.generator.port.js';
 import { ORDER_REPOSITORY } from './application/ports/order.repository.port.js';
 import { OrdersPaymentFacade } from './application/services/orders-payment.facade.js';
 import { ChangeOrderStatusUseCase } from './application/use-cases/change-order-status.use-case.js';
@@ -16,6 +17,7 @@ import { PlaceOrderUseCase } from './application/use-cases/place-order.use-case.
 import { QuoteCheckoutUseCase } from './application/use-cases/quote-checkout.use-case.js';
 import { OrderItemOrmEntity } from './infrastructure/persistence/order-item.orm-entity.js';
 import { OrderOrmEntity } from './infrastructure/persistence/order.orm-entity.js';
+import { PostgresOrderNumberGenerator } from './infrastructure/persistence/postgres-order-number.generator.js';
 import { TypeOrmOrderRepository } from './infrastructure/persistence/typeorm-order.repository.js';
 import { ReservationExpiryScheduler } from './infrastructure/reservation-expiry.scheduler.js';
 import { ORDERS_PORT } from './public/orders.port.js';
@@ -50,6 +52,10 @@ import { OrdersController } from './presentation/http/orders.controller.js';
     ReservationExpiryScheduler,
     OrdersPaymentFacade,
     { provide: ORDER_REPOSITORY, useClass: TypeOrmOrderRepository },
+    {
+      provide: ORDER_NUMBER_GENERATOR,
+      useClass: PostgresOrderNumberGenerator,
+    },
     { provide: ORDERS_PORT, useExisting: OrdersPaymentFacade },
   ],
   exports: [ORDERS_PORT],

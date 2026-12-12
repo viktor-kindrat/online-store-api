@@ -175,10 +175,20 @@ describe('Online store purchase flow (e2e)', () => {
         shippingAddress: { city: 'Lviv', street: 'Main 1', postalCode: '79000' },
       })
       .expect(201);
-    const body = order.body as { id: string; status: string; totalMinor: number };
+    const body = order.body as {
+      id: string;
+      number: string;
+      status: string;
+      totalMinor: number;
+      items: Array<{ productName: string; quantity: number }>;
+    };
     orderId = body.id;
     expect(body.status).toBe('PENDING_PAYMENT');
     expect(body.totalMinor).toBe(25000);
+    expect(body.number).toMatch(/^MH-\d{6,}$/);
+    expect(body.items).toEqual([
+      expect.objectContaining({ quantity: 2, imageUrl: null }),
+    ]);
   });
 
   it('pays the order via webhook and marks it PAID', async () => {

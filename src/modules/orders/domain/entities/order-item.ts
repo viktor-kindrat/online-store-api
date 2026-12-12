@@ -5,6 +5,7 @@ export class OrderItem {
     public readonly productName: string,
     public readonly unitPriceMinor: number,
     public readonly quantity: number,
+    public readonly imageUrl: string | null,
   ) {}
 
   get lineTotalMinor(): number {

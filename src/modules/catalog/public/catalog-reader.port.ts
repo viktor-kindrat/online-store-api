@@ -4,6 +4,7 @@ export interface CatalogProductSnapshot {
   id: string;
   name: string;
   priceMinor: number;
+  primaryImageUrl: string | null;
 }
 
 export interface CatalogReader {

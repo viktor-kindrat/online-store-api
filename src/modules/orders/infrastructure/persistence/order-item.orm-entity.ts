@@ -20,4 +20,7 @@ export class OrderItemOrmEntity {
 
   @Column({ type: 'integer' })
   quantity!: number;
+
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  imageUrl!: string | null;
 }

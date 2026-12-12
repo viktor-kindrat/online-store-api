@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { InvalidOrderTransitionError } from '../errors/invalid-order-transition.error.js';
+import { OrderNumber } from '../order-number.js';
 import { Order } from './order.js';
 import { OrderItem } from './order-item.js';
 
 function makeOrder(): Order {
   return Order.create({
+    number: OrderNumber.of(1),
     customerId: 'customer-1',
-    items: [new OrderItem('item-1', 'product-1', 'Product', 10000, 1)],
+    items: [new OrderItem('item-1', 'product-1', 'Product', 10000, 1, null)],
     subtotalMinor: 10000,
     discountMinor: 0,
     deliveryMethod: 'PICKUP',

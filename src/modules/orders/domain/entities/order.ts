@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DeliveryMethodCode } from '../delivery-method.js';
+import type { OrderNumber } from '../order-number.js';
 import { InvalidOrderTransitionError } from '../errors/invalid-order-transition.error.js';
 import {
   ALLOWED_ORDER_TRANSITIONS,
@@ -10,6 +11,7 @@ import type { ShippingAddress } from '../shipping-address.js';
 import { OrderItem } from './order-item.js';
 
 export interface CreateOrderInput {
+  number: OrderNumber;
   customerId: string;
   items: OrderItem[];
   subtotalMinor: number;
@@ -23,6 +25,7 @@ export interface CreateOrderInput {
 export class Order {
   constructor(
     public readonly id: string,
+    public readonly number: OrderNumber,
     public readonly customerId: string,
     public status: OrderStatus,
     public readonly items: OrderItem[],
@@ -41,6 +44,7 @@ export class Order {
       input.subtotalMinor - input.discountMinor + input.deliveryFeeMinor;
     return new Order(
       randomUUID(),
+      input.number,
       input.customerId,
       'PENDING_PAYMENT',
       input.items,

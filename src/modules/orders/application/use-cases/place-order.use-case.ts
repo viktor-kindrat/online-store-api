@@ -31,6 +31,10 @@ import { EmptyCartError } from '../../domain/errors/empty-cart.error.js';
 import { ProductUnavailableError } from '../../domain/errors/product-unavailable.error.js';
 import type { ShippingAddress } from '../../domain/shipping-address.js';
 import {
+  ORDER_NUMBER_GENERATOR,
+  type OrderNumberGenerator,
+} from '../ports/order-number.generator.port.js';
+import {
   ORDER_REPOSITORY,
   type OrderRepository,
 } from '../ports/order.repository.port.js';
@@ -52,6 +56,8 @@ export class PlaceOrderUseCase {
     @Inject(INVENTORY_PORT) private readonly inventory: InventoryPort,
     @Inject(PROMOTIONS_PORT) private readonly promotions: PromotionsPort,
     @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
+    @Inject(ORDER_NUMBER_GENERATOR)
+    private readonly orderNumbers: OrderNumberGenerator,
     @Inject(TRANSACTION_MANAGER)
     private readonly transactions: TransactionManager,
   ) {}
@@ -75,6 +81,7 @@ export class PlaceOrderUseCase {
         product.name,
         product.priceMinor,
         line.quantity,
+        product.primaryImageUrl,
       );
       items.push(item);
       subtotalMinor += item.lineTotalMinor;
@@ -92,6 +99,7 @@ export class PlaceOrderUseCase {
     }
 
     const order = Order.create({
+      number: await this.orderNumbers.next(),
       customerId: command.customerId,
       items,
       subtotalMinor,

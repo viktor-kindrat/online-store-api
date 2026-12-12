@@ -9,10 +9,12 @@ export class OrderItemView {
   unitPriceMinor: number;
   quantity: number;
   lineTotalMinor: number;
+  imageUrl: string | null;
 }
 
 export class OrderView {
   id: string;
+  number: string;
   status: OrderStatus;
   cancellable: boolean;
   subtotalMinor: number;
@@ -29,6 +31,7 @@ export class OrderView {
 export function toOrderView(order: Order): OrderView {
   return {
     id: order.id,
+    number: order.number.toString(),
     status: order.status,
     cancellable: order.canBeCancelled(),
     subtotalMinor: order.subtotalMinor,
@@ -44,6 +47,7 @@ export function toOrderView(order: Order): OrderView {
       unitPriceMinor: item.unitPriceMinor,
       quantity: item.quantity,
       lineTotalMinor: item.lineTotalMinor,
+      imageUrl: item.imageUrl,
     })),
     createdAt: order.createdAt.toISOString(),
   };

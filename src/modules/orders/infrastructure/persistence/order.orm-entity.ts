@@ -8,6 +8,10 @@ export class OrderOrmEntity {
   @PrimaryColumn({ type: 'uuid' })
   id!: string;
 
+  @Index('IDX_orders_number', { unique: true })
+  @Column({ type: 'integer' })
+  number!: number;
+
   @Index()
   @Column({ type: 'uuid' })
   customerId!: string;
