@@ -10,12 +10,18 @@ const CODE_UPPER_BOUND = 10 ** EMAIL_VERIFICATION_POLICY.codeLength;
 @Injectable()
 export class HmacVerificationCodeService implements VerificationCodeService {
   private readonly secret: string;
+  private readonly fixedCode: string | undefined;
 
   constructor(config: ConfigService<Env, true>) {
     this.secret = config.get('JWT_ACCESS_SECRET', { infer: true });
+    this.fixedCode = config.get('EMAIL_VERIFICATION_FIXED_CODE', { infer: true });
   }
 
   generate(): string {
+    return this.fixedCode ?? this.randomCode();
+  }
+
+  private randomCode(): string {
     return randomInt(0, CODE_UPPER_BOUND)
       .toString()
       .padStart(EMAIL_VERIFICATION_POLICY.codeLength, '0');

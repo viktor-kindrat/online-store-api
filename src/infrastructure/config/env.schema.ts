@@ -45,6 +45,10 @@ export const envSchema = z.object({
   MAIL_TEMPLATE_SOURCE: z.enum(['local', 'brevo']).default('local'),
   BREVO_API_KEY: z.string().optional(),
   BREVO_EMAIL_VERIFICATION_TEMPLATE_ID: z.coerce.number().int().positive().optional(),
+  EMAIL_VERIFICATION_FIXED_CODE: z
+    .string()
+    .regex(/^\d{6}$/)
+    .optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

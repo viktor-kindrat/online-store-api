@@ -156,6 +156,8 @@ Mails share one branded layout (`src/modules/notifications/infrastructure/templa
 
 `pnpm mail:brevo-templates` writes the Brevo template drafts (HTML with `{{ params.* }}` placeholders and the subject) into `storage/brevo-templates/`, rendered from the same layout and copy as the local mails; paste them into Brevo → Templates → New template → Paste your code. Store links and the logo in the draft point to `{{ params.storeUrl }}`, so one template serves every environment.
 
+`EMAIL_VERIFICATION_FIXED_CODE` (six digits) makes every verification code equal that value. It is a temporary switch for when no mail provider can deliver yet; combine it with `MAIL_TEMPLATE_SOURCE=local` and `MAIL_TRANSPORT=log` so registration does not depend on delivery, and unset it once mail works.
+
 ### Database (TypeORM)
 
 ```bash
