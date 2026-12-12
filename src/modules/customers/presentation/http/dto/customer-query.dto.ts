@@ -1,5 +1,5 @@
 import { IsOptional, IsString, MaxLength } from 'class-validator';
-import { PaginationQueryDto } from '../../../../../shared/presentation/pagination.js';
+import { PaginationQueryDto } from '../../../../../shared/presentation/pagination-query.dto.js';
 
 export class CustomerQueryDto extends PaginationQueryDto {
   @IsOptional()

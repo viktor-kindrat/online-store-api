@@ -8,7 +8,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { Roles } from '../../../identity/public/index.js';
-import { AdminOrderListResponse } from '../../application/results/order-list-response.js';
+import { AdminOrderListResponse } from '../../application/results/order-list-views.js';
 import { OrderView } from '../../application/results/order-view.js';
 import { ChangeOrderStatusUseCase } from '../../application/use-cases/change-order-status.use-case.js';
 import { ListAllOrdersUseCase } from '../../application/use-cases/list-all-orders.use-case.js';

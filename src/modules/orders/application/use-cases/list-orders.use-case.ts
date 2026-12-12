@@ -4,7 +4,7 @@ import {
   ORDER_REPOSITORY,
   type OrderRepository,
 } from '../ports/order.repository.port.js';
-import type { OrderListResponse } from '../results/order-list-response.js';
+import type { OrderListResponse } from '../results/order-list-views.js';
 import { toOrderView } from '../results/order-view.js';
 
 export interface ListOrdersQuery {

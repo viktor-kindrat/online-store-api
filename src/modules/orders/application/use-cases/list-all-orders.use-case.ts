@@ -6,7 +6,7 @@ import {
   type OrderRepository,
 } from '../ports/order.repository.port.js';
 import { toAdminOrderView } from '../results/admin-order-view.js';
-import type { AdminOrderListResponse } from '../results/order-list-response.js';
+import type { AdminOrderListResponse } from '../results/order-list-views.js';
 
 export interface ListAllOrdersQuery {
   page: number;

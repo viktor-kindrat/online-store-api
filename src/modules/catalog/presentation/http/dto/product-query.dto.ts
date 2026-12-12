@@ -1,5 +1,5 @@
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
-import { PaginationQueryDto } from '../../../../../shared/presentation/pagination.js';
+import { PaginationQueryDto } from '../../../../../shared/presentation/pagination-query.dto.js';
 import type {
   ProductSortField,
   ProductSortOrder,

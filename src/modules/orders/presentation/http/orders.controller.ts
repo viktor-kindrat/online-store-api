@@ -16,8 +16,8 @@ import {
   type AuthenticatedUser,
 } from '../../../identity/public/index.js';
 import { IdempotencyInterceptor } from '../../../../shared/idempotency/idempotency.interceptor.js';
-import { PaginationQueryDto } from '../../../../shared/presentation/pagination.js';
-import { OrderListResponse } from '../../application/results/order-list-response.js';
+import { PaginationQueryDto } from '../../../../shared/presentation/pagination-query.dto.js';
+import { OrderListResponse } from '../../application/results/order-list-views.js';
 import { OrderView } from '../../application/results/order-view.js';
 import { GetOrderUseCase } from '../../application/use-cases/get-order.use-case.js';
 import { ListOrdersUseCase } from '../../application/use-cases/list-orders.use-case.js';

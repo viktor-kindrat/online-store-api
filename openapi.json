@@ -463,6 +463,59 @@
         ]
       }
     },
+    "/api/v1/admin/customers": {
+      "get": {
+        "operationId": "AdminCustomersController_list_v1",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 320,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerListResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "AdminCustomers"
+        ]
+      }
+    },
     "/api/v1/admin/customers/{id}": {
       "get": {
         "operationId": "AdminCustomersController_get_v1",
@@ -537,6 +590,28 @@
                 "asc",
                 "desc"
               ]
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
             }
           }
         ],
@@ -735,11 +810,40 @@
                 "desc"
               ]
             }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductListResponse"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -990,7 +1094,21 @@
     "/api/v1/admin/inventory": {
       "get": {
         "operationId": "AdminInventoryController_list_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "productId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -1280,17 +1398,37 @@
       },
       "get": {
         "operationId": "OrdersController_list_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/OrderView"
-                  }
+                  "$ref": "#/components/schemas/OrderListResponse"
                 }
               }
             }
@@ -1410,17 +1548,62 @@
     "/api/v1/admin/orders": {
       "get": {
         "operationId": "AdminOrdersController_list_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING_PAYMENT",
+                "PAID",
+                "PROCESSING",
+                "SHIPPED",
+                "DELIVERED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "customerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AdminOrderView"
-                  }
+                  "$ref": "#/components/schemas/AdminOrderListResponse"
                 }
               }
             }
@@ -1468,6 +1651,75 @@
         },
         "tags": [
           "AdminOrders"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-methods": {
+      "get": {
+        "operationId": "AdminDeliveryMethodsController_list_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeliveryMethodView"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "AdminDeliveryMethods"
+        ]
+      }
+    },
+    "/api/v1/admin/delivery-methods/{code}": {
+      "patch": {
+        "operationId": "AdminDeliveryMethodsController_update_v1",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "COURIER",
+                "POSTAL_SERVICE",
+                "PICKUP"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDeliveryMethodRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryMethodView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "AdminDeliveryMethods"
         ]
       }
     },
@@ -1633,7 +1885,24 @@
     "/api/v1/admin/reports/sales-by-category": {
       "get": {
         "operationId": "AdminReportsController_salesByCategory_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -1658,6 +1927,22 @@
       "get": {
         "operationId": "AdminReportsController_topProducts_v1",
         "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "limit",
             "required": false,
@@ -2033,6 +2318,12 @@
           "email": {
             "type": "string"
           },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "registeredAt": {
+            "type": "string"
+          },
           "firstName": {
             "type": "string",
             "nullable": true
@@ -2049,9 +2340,41 @@
         "required": [
           "userId",
           "email",
+          "emailVerified",
+          "registeredAt",
           "firstName",
           "lastName",
           "phone"
+        ]
+      },
+      "CustomerListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerDetailsView"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "totalPages"
         ]
       },
       "ProductView": {
@@ -2796,6 +3119,36 @@
           "createdAt"
         ]
       },
+      "OrderListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderView"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "totalPages"
+        ]
+      },
       "OrderLimitsView": {
         "type": "object",
         "properties": {
@@ -2901,12 +3254,12 @@
         "type": "object",
         "properties": {
           "code": {
-            "type": "string",
             "enum": [
               "COURIER",
               "POSTAL_SERVICE",
               "PICKUP"
-            ]
+            ],
+            "type": "string"
           },
           "name": {
             "type": "string"
@@ -3001,6 +3354,36 @@
           "customerId"
         ]
       },
+      "AdminOrderListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderView"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "totalPages"
+        ]
+      },
       "ChangeOrderStatusRequestDto": {
         "type": "object",
         "properties": {
@@ -3019,6 +3402,21 @@
         "required": [
           "status"
         ]
+      },
+      "UpdateDeliveryMethodRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "feeMinor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        }
       },
       "PaymentInitiatedView": {
         "type": "object",
