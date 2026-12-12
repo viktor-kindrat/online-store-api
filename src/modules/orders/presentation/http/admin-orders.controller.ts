@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
 import { Roles } from '../../../identity/public/index.js';
+import { AdminOrderView } from '../../application/results/admin-order-view.js';
 import { OrderView } from '../../application/results/order-view.js';
 import { ChangeOrderStatusUseCase } from '../../application/use-cases/change-order-status.use-case.js';
 import { ListAllOrdersUseCase } from '../../application/use-cases/list-all-orders.use-case.js';
@@ -14,7 +15,7 @@ export class AdminOrdersController {
   ) {}
 
   @Get()
-  list(): Promise<OrderView[]> {
+  list(): Promise<AdminOrderView[]> {
     return this.listAllOrders.execute();
   }
 

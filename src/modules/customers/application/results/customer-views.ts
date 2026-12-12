@@ -16,6 +16,14 @@ export class CustomerAddressView {
   postalCode: string;
 }
 
+export class CustomerDetailsView {
+  userId: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  phone: string | null;
+}
+
 export function toCustomerProfileView(
   profile: CustomerProfile,
 ): CustomerProfileView {

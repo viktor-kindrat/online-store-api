@@ -3,7 +3,10 @@ import {
   ORDER_REPOSITORY,
   type OrderRepository,
 } from '../ports/order.repository.port.js';
-import { toOrderView, type OrderView } from '../results/order-view.js';
+import {
+  toAdminOrderView,
+  type AdminOrderView,
+} from '../results/admin-order-view.js';
 
 @Injectable()
 export class ListAllOrdersUseCase {
@@ -11,8 +14,8 @@ export class ListAllOrdersUseCase {
     @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
   ) {}
 
-  async execute(): Promise<OrderView[]> {
+  async execute(): Promise<AdminOrderView[]> {
     const orders = await this.orders.findAll();
-    return orders.map(toOrderView);
+    return orders.map(toAdminOrderView);
   }
 }

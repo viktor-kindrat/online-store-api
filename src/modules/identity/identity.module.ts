@@ -9,6 +9,7 @@ import { REFRESH_SESSION_REPOSITORY } from './application/ports/refresh-session.
 import { TOKEN_SERVICE } from './application/ports/token-service.port.js';
 import { USER_ACCOUNT_REPOSITORY } from './application/ports/user-account.repository.port.js';
 import { AuthTokenIssuer } from './application/services/auth-token-issuer.js';
+import { UserDirectoryFacade } from './application/services/user-directory.facade.js';
 import { GetCurrentUserUseCase } from './application/use-cases/get-current-user.use-case.js';
 import { LoginUseCase } from './application/use-cases/login.use-case.js';
 import { LogoutUseCase } from './application/use-cases/logout.use-case.js';
@@ -24,6 +25,7 @@ import { AuthController } from './presentation/http/auth.controller.js';
 import { CsrfGuard } from './presentation/http/guards/csrf.guard.js';
 import { JwtAuthGuard } from './presentation/http/guards/jwt-auth.guard.js';
 import { RolesGuard } from './presentation/http/guards/roles.guard.js';
+import { USER_DIRECTORY } from './public/user-directory.port.js';
 
 @Module({
   imports: [
@@ -45,6 +47,8 @@ import { RolesGuard } from './presentation/http/guards/roles.guard.js';
     LogoutUseCase,
     GetCurrentUserUseCase,
     AuthTokenIssuer,
+    UserDirectoryFacade,
+    { provide: USER_DIRECTORY, useExisting: UserDirectoryFacade },
     { provide: USER_ACCOUNT_REPOSITORY, useClass: TypeOrmUserAccountRepository },
     {
       provide: REFRESH_SESSION_REPOSITORY,
@@ -56,5 +60,6 @@ import { RolesGuard } from './presentation/http/guards/roles.guard.js';
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: CsrfGuard },
   ],
+  exports: [USER_DIRECTORY],
 })
 export class IdentityModule {}
