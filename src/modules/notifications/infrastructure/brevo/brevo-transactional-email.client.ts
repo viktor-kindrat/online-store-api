@@ -12,6 +12,19 @@ export interface BrevoTemplateEmail {
   params: BrevoTemplateParams;
 }
 
+export interface BrevoSender {
+  email: string;
+  name: string;
+}
+
+export interface BrevoHtmlEmail {
+  to: string;
+  sender: BrevoSender;
+  subject: string;
+  html: string;
+  text: string;
+}
+
 export class BrevoTransactionalEmailClient {
   private readonly logger = new Logger(BrevoTransactionalEmailClient.name);
 
@@ -20,8 +33,26 @@ export class BrevoTransactionalEmailClient {
     private readonly fetchFn: typeof fetch = fetch,
   ) {}
 
-  async sendTemplate(email: BrevoTemplateEmail): Promise<void> {
-    const response = await this.post(email).catch((error: unknown) => {
+  sendTemplate(email: BrevoTemplateEmail): Promise<void> {
+    return this.send({
+      to: [{ email: email.to }],
+      templateId: email.templateId,
+      params: email.params,
+    });
+  }
+
+  sendHtml(email: BrevoHtmlEmail): Promise<void> {
+    return this.send({
+      to: [{ email: email.to }],
+      sender: email.sender,
+      subject: email.subject,
+      htmlContent: email.html,
+      textContent: email.text,
+    });
+  }
+
+  private async send(body: Record<string, unknown>): Promise<void> {
+    const response = await this.post(body).catch((error: unknown) => {
       throw this.failure(`request failed: ${String(error)}`);
     });
     if (!response.ok) {
@@ -29,7 +60,7 @@ export class BrevoTransactionalEmailClient {
     }
   }
 
-  private post(email: BrevoTemplateEmail): Promise<Response> {
+  private post(body: Record<string, unknown>): Promise<Response> {
     return this.fetchFn(BREVO_SEND_EMAIL_URL, {
       method: 'POST',
       headers: {
@@ -37,11 +68,7 @@ export class BrevoTransactionalEmailClient {
         'content-type': 'application/json',
         accept: 'application/json',
       },
-      body: JSON.stringify({
-        to: [{ email: email.to }],
-        templateId: email.templateId,
-        params: email.params,
-      }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   }

@@ -9,7 +9,8 @@ import {
   TOKEN_SERVICE,
   type TokenService,
 } from '../src/modules/identity/application/ports/token-service.port.js';
-import { registerVerifiedCustomer } from './support/email-verification.js';
+import { OrderPaidMail } from '../src/modules/notifications/infrastructure/mails/order-paid.mail.js';
+import { mailbox, registerVerifiedCustomer } from './support/email-verification.js';
 
 type App = Parameters<typeof request>[0];
 
@@ -182,6 +183,11 @@ describe('Order cancellation (e2e)', () => {
     const orderId = await placeOrder(2);
     await pay(orderId);
     expect(await balance()).toMatchObject({ onHand: STOCK - 2, reserved: 0 });
+    const receipt = mailbox(app).assertSent({
+      to: 'cancel-buyer@example.com',
+      mail: OrderPaidMail,
+    });
+    expect(receipt.subject).toMatch(/^Замовлення MH-\d{6} оплачено/);
 
     const response = await request(server())
       .post(`/api/v1/orders/${orderId}/cancellation`)

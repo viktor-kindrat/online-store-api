@@ -3,3 +3,8 @@ export {
   type EmailVerificationCodeNotice,
   type EmailVerificationNotifier,
 } from './email-verification-notifier.port.js';
+export {
+  ORDER_PAID_NOTIFIER,
+  type OrderPaidNotice,
+  type OrderPaidNotifier,
+} from './order-paid-notifier.port.js';

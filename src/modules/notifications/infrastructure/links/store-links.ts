@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../../../infrastructure/config/env.schema.js';
 
 const VERIFY_EMAIL_PATH = '/verify-email';
+const ORDERS_PATH = '/orders';
 const LOGO_PATH = '/logo.png';
 
 @Injectable()
@@ -11,6 +12,10 @@ export class StoreLinks {
 
   constructor(config: ConfigService<Env, true>) {
     this.home = config.get('WEB_PUBLIC_URL', { infer: true }).replace(/\/+$/, '');
+  }
+
+  get orders(): string {
+    return `${this.home}${ORDERS_PATH}`;
   }
 
   get logo(): string {

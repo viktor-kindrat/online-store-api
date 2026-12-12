@@ -5,6 +5,7 @@ export const ORDERS_PORT = 'ORDERS_PORT';
 
 export interface OrderPaymentView {
   id: string;
+  number: string;
   customerId: string;
   amountMinor: number;
   status: OrderStatus;

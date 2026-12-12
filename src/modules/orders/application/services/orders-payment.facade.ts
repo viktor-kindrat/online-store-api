@@ -32,6 +32,7 @@ export class OrdersPaymentFacade implements OrdersPort {
     return order
       ? {
           id: order.id,
+          number: order.number.toString(),
           customerId: order.customerId,
           amountMinor: order.totalMinor,
           status: order.status,

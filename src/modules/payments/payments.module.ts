@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { IdentityModule } from '../identity/identity.module.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { OrdersModule } from '../orders/orders.module.js';
 import { IdempotencyModule } from '../../shared/idempotency/idempotency.module.js';
 import {
@@ -29,6 +31,8 @@ import { PaymentWebhookController } from './presentation/http/webhook.controller
     TypeOrmModule.forFeature([PaymentOrmEntity, PaymentAttemptOrmEntity]),
     OrdersModule,
     InventoryModule,
+    IdentityModule,
+    NotificationsModule,
     IdempotencyModule,
   ],
   controllers: [

@@ -57,6 +57,7 @@ function setup(order: OrderPaymentView | null, payment: Payment | null) {
 function orderView(overrides: Partial<OrderPaymentView> = {}): OrderPaymentView {
   return {
     id: 'order-1',
+    number: 'MH-000001',
     customerId: 'customer-1',
     amountMinor: 15000,
     status: 'PENDING_PAYMENT',
