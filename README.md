@@ -1,164 +1,94 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# M&H — API інтернет-магазину
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend курсового проєкту «Інтернет-магазин» (варіант 13). Це модульний моноліт на NestJS 12 і TypeScript (ESM), з TypeORM і PostgreSQL. Клієнт живе в окремому репозиторії `online-store-web`.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+- Продакшн: https://mh.khvis.dev (API — `/api/v1`, Swagger — `/docs`)
+- Специфікація OpenAPI: [`openapi.json`](openapi.json) (оновлення: `pnpm openapi:export`)
 
-## Description
+## Архітектура
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Модулі в `src/modules`:
 
-## Project setup
+| Модуль | Відповідальність |
+| --- | --- |
+| `identity` | Реєстрація, підтвердження email, вхід, refresh-сесії, ролі |
+| `customers` | Профіль покупця, адреси, список покупців для адміністратора |
+| `catalog` | Категорії, товари, зображення, медіа редактора опису |
+| `inventory` | Залишки, резервування, списання та повернення на склад |
+| `cart` | Кошик покупця |
+| `promotions` | Промокоди, розрахунок знижки, ліміти використань |
+| `orders` | Оформлення та розрахунок замовлення, статуси, способи доставки |
+| `payments` | Платежі, вебхуки провайдера, повернення коштів |
+| `reporting` | Звіти: виручка, продажі за категоріями, топ товарів |
+| `notifications` | Листи: код підтвердження, оплачене замовлення |
 
-```bash
-$ pnpm install
-```
+У кожному модулі чотири шари: `domain`, `application`, `infrastructure` і `presentation`. Інші модулі бачать лише його `public/` (порти й DTO) та `<module>.module.ts`. Спільне ядро лежить у `src/shared`, технічна інфраструктура (БД, конфігурація, логування, сховище, rate limit) — у `src/infrastructure`.
 
-## Compile and run the project
+Межі перевіряє архітектурний тест `test/architecture/module-boundaries.spec.ts`. Він падає, якщо:
 
-```bash
-# development
-$ pnpm run start
+- модуль імпортує внутрішні файли іншого модуля;
+- шари залежать не в тому напрямку;
+- домен залежить від NestJS, TypeORM, Express чи AWS SDK.
 
-# watch mode
-$ pnpm run start:dev
+### Патерни GoF
 
-# production mode
-$ pnpm run start:prod
-```
+| Патерн | Де | Навіщо |
+| --- | --- | --- |
+| Strategy | `promotions/domain/strategies` (`DiscountCalculator`, `PercentageDiscountStrategy`, `FixedDiscountStrategy`) | Тип знижки обирається під час виконання без розгалужень у сценаріях |
+| Factory Method | `payments/infrastructure/providers` (`PaymentProviderCreator` → `MockPaymentProviderCreator`, `WayForPayProviderCreator`) | Створення провайдера інкапсульоване в підкласі творця; шаблонна операція `startPayment` спільна для всіх |
+| Adapter | `MockPaymentProvider`, `WayForPayPaymentProvider` за портом `PaymentProvider` | Ізолює домен від протоколу конкретного платіжного шлюзу |
+| Observer | `payments/application/events` (`OrderPaidPublisher`, `NotificationObserver`, `SalesAuditObserver`) | Реакції на оплату (лист, аудит) підключаються без зміни сценарію оплати |
 
-## Run tests
+## Надійність і безпека
 
-```bash
-# unit tests
-$ pnpm run test
+- **Склад.** Резервування та списання атомарні. Двоє покупців, які одночасно беруть останню одиницю, отримують одне замовлення і одну відповідь 409. Неоплачені резерви скасовує планувальник; він працює лише на одному екземплярі завдяки advisory lock PostgreSQL.
+- **Ідемпотентність.** `POST /orders` і `POST /orders/:id/payments` приймають заголовок `Idempotency-Key`. Ключ захоплюється до виконання запиту, тож паралельний дубль отримує 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Невдалий запит звільняє ключ.
+- **Промокоди.** Використання резервується під блокуванням рядка, підтверджується після оплати і звільняється при скасуванні чи протермінуванні.
+- **Платежі.** Підпис WayForPay порівнюється за сталий час. Перевіряються мерчант, валюта (UAH) і сума. Повторний або паралельний вебхук не проводить оплату вдруге.
+- **HTTP.** helmet (CSP, HSTS у продакшні), CORS лише для вітрини, перевірка `Origin` для `/auth/*` і CSRF-токен для cookie-сесії. Rate limit — 120 запитів/хв на IP, лічильник у Redis, спільний для екземплярів.
+- **Дані.**
+  - HTML опису товару очищується на сервері за тим самим allowlist, що й у клієнті.
+  - Тип завантажених зображень визначається за вмістом файлу (PNG, JPEG, WebP, GIF).
+  - Медіа віддаються з CSP `sandbox`.
+- **Логи.** Структуровані JSON-логи (nestjs-pino) з `X-Request-Id`. Токени, cookie та CSRF-заголовки маскуються.
 
-# e2e tests
-$ pnpm run test:e2e
+## Локальний запуск
 
-# test coverage
-$ pnpm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
-
-## Local development
-
-Prerequisites: Node 22+, pnpm, Docker.
+Потрібні Node 22+, pnpm і Docker.
 
 ```bash
 pnpm install
-cp .env.example .env            # adjust DATABASE_PORT if 5432 is taken locally
-pnpm db:up                      # starts PostgreSQL via docker compose
-pnpm start:dev                  # http://localhost:3000, API prefix /api/v1
+cp .env.example .env
+pnpm db:up
+pnpm migration:run
+pnpm seed
+pnpm start:dev
 ```
 
-Health check: `GET /api/v1/health`.
+- `cp .env.example .env`: змініть `DATABASE_PORT`, якщо 5432 зайнятий.
+- `pnpm db:up` запускає PostgreSQL у docker compose.
+- `pnpm seed` створює адміністратора, демо-каталог і промокод `WELCOME10`.
+- `pnpm start:dev` запускає API на http://localhost:3000/api/v1, Swagger — на `/docs`.
 
-### Email
+Перевірка стану: `GET /api/v1/health`.
 
-Registration sends a 6-digit email verification code (valid 10 min, resend cooldown 60 s, max 5 sends per hour, max 5 wrong attempts per code); a session is issued only after `POST /api/v1/auth/email-verification/confirm`, and `POST /api/v1/orders` requires a verified email. Delivery is picked by `MAIL_TRANSPORT`:
+### Перевірки якості
 
-- `log` (default) — subject (with the code) and text body go to the API log;
-- `file` — every mail is written to `MAIL_FILE_DIR` (`storage/mail`), handy for previewing the HTML;
-- `smtp` — set `SMTP_URL`; `ses` — Amazon SES in `AWS_REGION` with the standard AWS credentials;
-- `memory` — used by the e2e tests.
+```bash
+pnpm exec tsc --noEmit -p tsconfig.json
+pnpm lint
+pnpm test
+pnpm test:e2e
+```
 
-Mails share one branded layout (`src/modules/notifications/infrastructure/templates`), so a new mail is a `Mailable` that composes content blocks.
+- `tsc`: строгі прапорці з розділу 10.1 ТЗ.
+- `pnpm lint`: oxlint з type-aware правилами; `no-explicit-any` — помилка.
+- `pnpm test`: unit-тести і архітектурний тест меж модулів.
+- `pnpm test:e2e`: наскрізні сценарії на окремій БД `online_store_test`.
 
-`MAIL_TEMPLATE_SOURCE` picks who renders the mail:
+Той самий набір запускає CI перед кожним деплоєм.
 
-- `local` (default) — the API renders the branded layout and sends it through `MAIL_TRANSPORT`;
-- `brevo` — the API only sends params (`code`, `expiresInMinutes`, `verifyUrl`, `storeUrl`) to a Brevo transactional template through the Brevo API; set `BREVO_API_KEY` (an API v3 key, not the SMTP key) and `BREVO_EMAIL_VERIFICATION_TEMPLATE_ID`.
-
-`pnpm mail:brevo-templates` writes the Brevo template drafts (HTML with `{{ params.* }}` placeholders and the subject) into `storage/brevo-templates/`, rendered from the same layout and copy as the local mails; paste them into Brevo → Templates → New template → Paste your code. Store links and the logo in the draft point to `{{ params.storeUrl }}`, so one template serves every environment.
-
-`EMAIL_VERIFICATION_FIXED_CODE` (six digits) makes every verification code equal that value. It is a temporary switch for when no mail provider can deliver yet; combine it with `MAIL_TEMPLATE_SOURCE=local` and `MAIL_TRANSPORT=log` so registration does not depend on delivery, and unset it once mail works.
-
-### Database (TypeORM)
+### Міграції
 
 ```bash
 pnpm migration:generate src/infrastructure/database/migrations/<Name>
@@ -166,22 +96,82 @@ pnpm migration:run
 pnpm migration:revert
 ```
 
-### Run everything in Docker
+### Увесь стек у Docker
 
-```bash
-docker compose up --build        # API + PostgreSQL
-```
-
-Requires host port 3000 (API) and the configured DATABASE_PORT free.
-
-## Run the whole stack (Docker)
-
-Requires Docker and the frontend repo checked out next to this one (`../online-store-web`).
+Потрібен репозиторій `../online-store-web` поруч.
 
 ```bash
 docker compose -f docker-compose.full.yml up --build
 ```
 
-- Web: http://localhost:8080 · API: http://localhost:8081/api/v1 · Swagger: http://localhost:8081/docs
-- Database migrations and a demo seed (admin `admin@example.com` / `admin12345`, sample catalog, `WELCOME10` promo) run automatically when the API container starts.
-- Stop with `docker compose -f docker-compose.full.yml down` (add `-v` to also drop the database volume).
+Вітрина — http://localhost:8080, API — http://localhost:8081/api/v1. Міграції та seed запускаються автоматично під час старту контейнера API. Контейнер працює від користувача `node`.
+
+## Конфігурація
+
+Змінні описані й перевіряються в `src/infrastructure/config/env.schema.ts`; приклад — `.env.example`. Найважливіші:
+
+| Змінна | Призначення |
+| --- | --- |
+| `DATABASE_*` | Підключення до PostgreSQL |
+| `JWT_ACCESS_SECRET`, `JWT_ACCESS_TTL`, `REFRESH_TTL_DAYS` | Токени доступу та refresh-сесії |
+| `REDIS_URL` | Кеш каталогу та спільний rate limit; без неї обидва працюють у пам'яті процесу |
+| `STORAGE_DRIVER`, `STORAGE_DIR`, `AWS_REGION`, `MEDIA_PUBLIC_BASE_URL` | Локальне сховище або S3 |
+| `PAYMENT_PROVIDER`, `WAYFORPAY_*` | `mock` або `wayforpay`; для WayForPay обов'язкові мерчант, ключ і домен |
+| `CORS_ORIGIN`, `PUBLIC_API_URL`, `WEB_PUBLIC_URL` | Адреса вітрини та посилання в листах |
+| `MAIL_*`, `SMTP_URL`, `BREVO_*` | Доставка листів |
+| `LOG_LEVEL` | Рівень логування (`info` за замовчуванням) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Адміністратор для seed; у продакшні пароль обов'язковий |
+
+### Пошта
+
+Після реєстрації надсилається шестизначний код:
+
+- код діє 10 хвилин;
+- повторне надсилання можливе через 60 секунд, не більше 5 листів на годину;
+- для одного коду дозволено 5 помилкових спроб.
+
+Сесія видається лише після `POST /auth/email-verification/confirm`, а оформити замовлення можна тільки з підтвердженим email. Після оплати покупець отримує лист «Замовлення MH-… оплачено».
+
+`MAIL_TRANSPORT` задає спосіб доставки:
+
+| Значення | Що відбувається |
+| --- | --- |
+| `log` | Лист пишеться в лог |
+| `file` | Лист зберігається в `MAIL_FILE_DIR` |
+| `smtp` | Відправлення через `SMTP_URL` |
+| `ses` | Відправлення через Amazon SES |
+| `memory` | Для e2e-тестів |
+
+`MAIL_TEMPLATE_SOURCE=brevo` передає параметри шаблону в Brevo API. Чернетки шаблонів для Brevo генерує `pnpm mail:brevo-templates`.
+
+`EMAIL_VERIFICATION_FIXED_CODE` — тимчасовий фіксований код для середовищ без пошти. У продакшні він ігнорується.
+
+## Деплой
+
+Push у `main` запускає GitHub Actions (`.github/workflows/deploy.yml`):
+
+1. **verify** — tsc, lint, unit-, архітектурні та e2e-тести з сервісом PostgreSQL.
+2. **build-and-push** — образ у GHCR. Усі actions закріплені за SHA комітів.
+3. **deploy** — SSM-документ `mh-deploy` на EC2 стягує образ і перезапускає сервіс.
+
+На сервері працюють docker compose з Caddy (TLS), PostgreSQL і Redis. Секрети зберігаються в AWS Secrets Manager. EBS щодня знімається політикою DLM.
+
+## Відхилення від ТЗ
+
+| ТЗ | Реалізація | Причина |
+| --- | --- | --- |
+| «Redis і черги для MVP не додаємо» | Redis використовується для кешу каталогу та лічильників rate limit; черг немає | Ліміти мають бути спільними для всіх екземплярів, інакше їх легко обійти |
+| Цільовий деплой — ECS Fargate і RDS | Один EC2 (t3.micro) з docker compose, Caddy, GHCR і SSM | Вартість у межах бюджету курсової; образи ті самі, тож перенесення на ECS не потребує змін коду |
+| ESLint (type-aware) з `eslint-plugin-boundaries` | oxlint (type-aware) і архітектурний тест меж модулів | oxlint значно швидший; межі перевіряє тест, який також контролює напрям залежностей між шарами |
+| Prettier | Prettier лишився (`pnpm format`), у CI не перевіряється | Форматування не впливає на поведінку; CI перевіряє типи, лінт і тести |
+| 9 модулів (`identity` … `reporting`) | 10 модулів: доданий `notifications` | Листи (код підтвердження, оплата) мають окремі адаптери й шаблони і не належать жодному доменному модулю |
+| `infrastructure/logging` | nestjs-pino (pino-http) | Готові JSON-логи з кореляцією за request id і маскуванням чутливих заголовків |
+| `SandboxPaymentProvider` | `WayForPayPaymentProvider` (реальний шлюз), `MockPaymentProvider` локально | Перевірка на справжньому провайдері; патерн Factory Method збережено |
+| Email-сповіщення — P2 | Підтвердження email і лист про оплату реалізовані | Підтвердження email захищає від реєстрацій на чужі адреси |
+| `test/{e2e,integration,architecture}` | e2e у `test/`, архітектурний тест у `test/architecture`, unit-тести поруч із кодом | Конвенція NestJS і Vitest |
+
+### Відомі обмеження
+
+- Refresh-токен ротується при кожному оновленні, але повторне використання старого токена лише відхиляється і не відкликає всю сесію.
+- Access JWT залишається дійсним до 15 хвилин після виходу.
+- Реєстрацію непідтвердженого email можна повторити з іншим паролем; останній пароль перезаписує попередній. Якщо клієнт передає пароль під час підтвердження коду, розбіжність дає 409 `REGISTRATION_PASSWORD_CHANGED`. Без пароля захист від такої заміни не працює.
