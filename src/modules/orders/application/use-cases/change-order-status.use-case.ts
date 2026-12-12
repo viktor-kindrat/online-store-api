@@ -4,6 +4,10 @@ import {
   type InventoryPort,
 } from '../../../inventory/public/inventory.port.js';
 import {
+  PROMOTIONS_PORT,
+  type PromotionsPort,
+} from '../../../promotions/public/promotions.port.js';
+import {
   TRANSACTION_MANAGER,
   type TransactionManager,
 } from '../../../../shared/application/transaction.js';
@@ -26,6 +30,7 @@ export class ChangeOrderStatusUseCase {
   constructor(
     @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
     @Inject(INVENTORY_PORT) private readonly inventory: InventoryPort,
+    @Inject(PROMOTIONS_PORT) private readonly promotions: PromotionsPort,
     @Inject(TRANSACTION_MANAGER)
     private readonly transactions: TransactionManager,
   ) {}
@@ -46,6 +51,7 @@ export class ChangeOrderStatusUseCase {
       locked.changeStatus(command.status);
       if (cancelling) {
         await this.inventory.releaseReservation(locked.id, tx);
+        await this.promotions.releaseRedemption(locked.id, tx);
       }
       await this.orders.setStatus(locked.id, locked.status, tx);
       return locked;

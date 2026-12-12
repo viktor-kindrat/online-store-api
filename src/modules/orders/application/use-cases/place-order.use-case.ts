@@ -126,7 +126,7 @@ export class PlaceOrderUseCase {
       await this.inventory.reserveItems(order.id, reservationItems, tx);
       await this.orders.create(order, tx);
       if (promotionId) {
-        await this.promotions.recordRedemption(promotionId, order.id, tx);
+        await this.promotions.reserveRedemption(promotionId, order.id, tx);
       }
       await this.cartWriter.clear(command.customerId, tx);
     });

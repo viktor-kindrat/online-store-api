@@ -1,9 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { randomUUID } from 'node:crypto';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import type { TransactionContext } from '../../../../shared/application/transaction.js';
 import { entityManagerOf } from '../../../../shared/infrastructure/typeorm-unit-of-work.js';
+import {
+  ACTIVE_REDEMPTION_STATUSES,
+  type PromotionRedemption,
+  type RedemptionStatus,
+} from '../../domain/entities/promotion-redemption.js';
 import type { Promotion } from '../../domain/entities/promotion.js';
 import type { PromotionRepository } from '../../application/ports/promotion.repository.port.js';
 import { PromotionRedemptionOrmEntity } from './promotion-redemption.orm-entity.js';
@@ -33,20 +37,50 @@ export class TypeOrmPromotionRepository implements PromotionRepository {
     await this.promotions.save(toPromotionOrm(promotion));
   }
 
-  async countRedemptions(promotionId: string): Promise<number> {
-    return this.redemptions.count({ where: { promotionId } });
+  async findByIdForUpdate(
+    id: string,
+    tx: TransactionContext,
+  ): Promise<Promotion | null> {
+    const row = await entityManagerOf(tx).findOne(PromotionOrmEntity, {
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    return row ? toPromotionDomain(row) : null;
   }
 
-  async recordRedemption(
+  async countActiveRedemptions(
     promotionId: string,
-    orderId: string,
+    tx?: TransactionContext,
+  ): Promise<number> {
+    const manager = tx ? entityManagerOf(tx) : this.redemptions.manager;
+    return manager.count(PromotionRedemptionOrmEntity, {
+      where: { promotionId, status: In([...ACTIVE_REDEMPTION_STATUSES]) },
+    });
+  }
+
+  async addRedemption(
+    redemption: PromotionRedemption,
     tx: TransactionContext,
   ): Promise<void> {
-    const row = new PromotionRedemptionOrmEntity();
-    row.id = randomUUID();
-    row.promotionId = promotionId;
-    row.orderId = orderId;
-    await entityManagerOf(tx).save(row);
+    await entityManagerOf(tx).insert(PromotionRedemptionOrmEntity, {
+      id: redemption.id,
+      promotionId: redemption.promotionId,
+      orderId: redemption.orderId,
+      status: redemption.status,
+    });
+  }
+
+  async changeRedemptionStatus(
+    orderId: string,
+    from: readonly RedemptionStatus[],
+    to: RedemptionStatus,
+    tx: TransactionContext,
+  ): Promise<void> {
+    await entityManagerOf(tx).update(
+      PromotionRedemptionOrmEntity,
+      { orderId, status: In([...from]) },
+      { status: to },
+    );
   }
 
   async listAll(): Promise<Promotion[]> {

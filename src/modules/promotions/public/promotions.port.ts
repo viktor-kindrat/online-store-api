@@ -9,9 +9,11 @@ export interface PromotionEvaluation {
 
 export interface PromotionsPort {
   evaluate(code: string, subtotalMinor: number): Promise<PromotionEvaluation>;
-  recordRedemption(
+  reserveRedemption(
     promotionId: string,
     orderId: string,
     tx: TransactionContext,
   ): Promise<void>;
+  confirmRedemption(orderId: string, tx: TransactionContext): Promise<void>;
+  releaseRedemption(orderId: string, tx: TransactionContext): Promise<void>;
 }

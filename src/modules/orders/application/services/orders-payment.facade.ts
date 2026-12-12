@@ -3,6 +3,10 @@ import {
   INVENTORY_PORT,
   type InventoryPort,
 } from '../../../inventory/public/inventory.port.js';
+import {
+  PROMOTIONS_PORT,
+  type PromotionsPort,
+} from '../../../promotions/public/promotions.port.js';
 import type { TransactionContext } from '../../../../shared/application/transaction.js';
 import { OrderNotFoundError } from '../../domain/errors/order-not-found.error.js';
 import type {
@@ -20,6 +24,7 @@ export class OrdersPaymentFacade implements OrdersPort {
   constructor(
     @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
     @Inject(INVENTORY_PORT) private readonly inventory: InventoryPort,
+    @Inject(PROMOTIONS_PORT) private readonly promotions: PromotionsPort,
   ) {}
 
   async getForPayment(orderId: string): Promise<OrderPaymentView | null> {
@@ -51,6 +56,7 @@ export class OrdersPaymentFacade implements OrdersPort {
     }
     order.markPaid(new Date());
     await this.orders.recordPayment(order, tx);
+    await this.promotions.confirmRedemption(order.id, tx);
     return 'PAID';
   }
 
@@ -62,6 +68,7 @@ export class OrdersPaymentFacade implements OrdersPort {
     order.cancel();
     await this.inventory.releaseReservation(order.id, tx);
     await this.inventory.returnCommittedStock(order.id, tx);
+    await this.promotions.releaseRedemption(order.id, tx);
     await this.orders.setStatus(order.id, order.status, tx);
   }
 }
