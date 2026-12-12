@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { PaymentNotRefundableError } from '../errors/payment-not-refundable.error.js';
 import type { PaymentStatus } from '../payment-status.js';
 import { PaymentAttempt } from './payment-attempt.js';
 
@@ -27,7 +28,27 @@ export class Payment {
   }
 
   isSettled(): boolean {
+    return this.status === 'SUCCEEDED' || this.status === 'REFUNDED';
+  }
+
+  isCaptured(): boolean {
     return this.status === 'SUCCEEDED';
+  }
+
+  capturedReference(): string {
+    const attempt = this.attempts.find(
+      (candidate) => candidate.status === 'SUCCEEDED',
+    );
+    if (!this.isCaptured() || !attempt) {
+      throw new PaymentNotRefundableError();
+    }
+    return attempt.providerReference;
+  }
+
+  markRefunded(): void {
+    const providerReference = this.capturedReference();
+    this.status = 'REFUNDED';
+    this.settleAttempt(providerReference, 'REFUNDED');
   }
 
   markSucceeded(providerReference: string): void {

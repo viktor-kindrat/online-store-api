@@ -99,6 +99,30 @@ export class TypeOrmInventoryAdapter implements InventoryPort {
     }
   }
 
+  async returnCommittedStock(
+    orderId: string,
+    tx: TransactionContext,
+  ): Promise<void> {
+    const manager = entityManagerOf(tx);
+    const reservations = await manager.find(StockReservationOrmEntity, {
+      where: { orderId, status: 'COMMITTED' },
+    });
+    for (const reservation of reservations) {
+      await manager
+        .createQueryBuilder()
+        .update(StockBalanceOrmEntity)
+        .set({ onHand: () => '"onHand" + :quantity' })
+        .where('"productId" = :productId')
+        .setParameters({
+          productId: reservation.productId,
+          quantity: reservation.quantity,
+        })
+        .execute();
+      reservation.status = 'RETURNED';
+      await manager.save(reservation);
+    }
+  }
+
   async getAvailable(productId: string): Promise<number> {
     const balance = await this.balances.findOne({ where: { productId } });
     return balance ? balance.onHand - balance.reserved : 0;

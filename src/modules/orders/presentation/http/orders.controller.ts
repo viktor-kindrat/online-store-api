@@ -12,7 +12,6 @@ import {
 import { CurrentUser, type AuthenticatedUser } from '../../../identity/public/index.js';
 import { IdempotencyInterceptor } from '../../../../shared/idempotency/idempotency.interceptor.js';
 import { OrderView } from '../../application/results/order-view.js';
-import { CancelOrderUseCase } from '../../application/use-cases/cancel-order.use-case.js';
 import { GetOrderUseCase } from '../../application/use-cases/get-order.use-case.js';
 import { ListOrdersUseCase } from '../../application/use-cases/list-orders.use-case.js';
 import { PlaceOrderUseCase } from '../../application/use-cases/place-order.use-case.js';
@@ -24,7 +23,6 @@ export class OrdersController {
     private readonly placeOrder: PlaceOrderUseCase,
     private readonly listOrders: ListOrdersUseCase,
     private readonly getOrder: GetOrderUseCase,
-    private readonly cancelOrder: CancelOrderUseCase,
   ) {}
 
   @Post()
@@ -53,14 +51,5 @@ export class OrdersController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<OrderView> {
     return this.getOrder.execute({ customerId: user.id, orderId: id });
-  }
-
-  @Post(':id/cancellation')
-  @HttpCode(HttpStatus.OK)
-  cancel(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<OrderView> {
-    return this.cancelOrder.execute({ customerId: user.id, orderId: id });
   }
 }

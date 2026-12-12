@@ -18,6 +18,7 @@ export interface InventoryPort {
   ): Promise<void>;
   commitReservation(orderId: string, tx: TransactionContext): Promise<void>;
   releaseReservation(orderId: string, tx: TransactionContext): Promise<void>;
+  returnCommittedStock(orderId: string, tx: TransactionContext): Promise<void>;
   getAvailable(productId: string): Promise<number>;
   setOnHand(productId: string, onHand: number): Promise<void>;
   listBalances(): Promise<StockBalanceView[]>;

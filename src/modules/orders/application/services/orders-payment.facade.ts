@@ -1,4 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
+import {
+  INVENTORY_PORT,
+  type InventoryPort,
+} from '../../../inventory/public/inventory.port.js';
 import type { TransactionContext } from '../../../../shared/application/transaction.js';
 import { OrderNotFoundError } from '../../domain/errors/order-not-found.error.js';
 import type {
@@ -14,6 +18,7 @@ import {
 export class OrdersPaymentFacade implements OrdersPort {
   constructor(
     @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
+    @Inject(INVENTORY_PORT) private readonly inventory: InventoryPort,
   ) {}
 
   async getForPayment(orderId: string): Promise<OrderPaymentView | null> {
@@ -24,6 +29,7 @@ export class OrdersPaymentFacade implements OrdersPort {
           customerId: order.customerId,
           amountMinor: order.totalMinor,
           status: order.status,
+          cancellable: order.canBeCancelled(),
         }
       : null;
   }
@@ -37,6 +43,17 @@ export class OrdersPaymentFacade implements OrdersPort {
       return;
     }
     order.markPaid();
+    await this.orders.setStatus(order.id, order.status, tx);
+  }
+
+  async cancel(orderId: string, tx: TransactionContext): Promise<void> {
+    const order = await this.orders.findByIdWithin(orderId, tx);
+    if (!order) {
+      throw new OrderNotFoundError();
+    }
+    order.cancel();
+    await this.inventory.releaseReservation(order.id, tx);
+    await this.inventory.returnCommittedStock(order.id, tx);
     await this.orders.setStatus(order.id, order.status, tx);
   }
 }

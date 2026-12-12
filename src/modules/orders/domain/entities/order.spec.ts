@@ -35,9 +35,42 @@ describe('Order', () => {
     expect(() => order.markPaid()).toThrow(InvalidOrderTransitionError);
   });
 
-  it('rejects cancelling a paid order', () => {
+  it('cancels an unpaid order', () => {
+    const order = makeOrder();
+    expect(order.canBeCancelled()).toBe(true);
+    order.cancel();
+    expect(order.status).toBe('CANCELLED');
+    expect(order.hasCapturedPayment()).toBe(false);
+  });
+
+  it('cancels a paid or processing order that still needs a refund', () => {
+    const paid = makeOrder();
+    paid.markPaid();
+    expect(paid.hasCapturedPayment()).toBe(true);
+    paid.cancel();
+    expect(paid.status).toBe('CANCELLED');
+
+    const processing = makeOrder();
+    processing.markPaid();
+    processing.changeStatus('PROCESSING');
+    expect(processing.canBeCancelled()).toBe(true);
+    processing.cancel();
+    expect(processing.status).toBe('CANCELLED');
+  });
+
+  it('rejects cancelling an order once it has been shipped', () => {
     const order = makeOrder();
     order.markPaid();
+    order.changeStatus('PROCESSING');
+    order.changeStatus('SHIPPED');
+    expect(order.canBeCancelled()).toBe(false);
+    expect(() => order.cancel()).toThrow(InvalidOrderTransitionError);
+  });
+
+  it('rejects cancelling an order twice', () => {
+    const order = makeOrder();
+    order.cancel();
+    expect(order.canBeCancelled()).toBe(false);
     expect(() => order.cancel()).toThrow(InvalidOrderTransitionError);
   });
 });

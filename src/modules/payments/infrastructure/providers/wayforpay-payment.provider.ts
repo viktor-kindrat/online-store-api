@@ -5,7 +5,9 @@ import type {
   PaymentFormFields,
   PaymentProvider,
   PaymentSession,
+  RefundRequest,
 } from '../../application/ports/payment-provider.port.js';
+import { PaymentRefundFailedError } from '../../domain/errors/payment-refund-failed.error.js';
 
 export interface WayForPayConfig {
   merchantAccount: string;
@@ -28,7 +30,17 @@ interface WayForPayWebhookPayload {
 }
 
 const WAYFORPAY_ENDPOINT = 'https://secure.wayforpay.com/pay';
+const WAYFORPAY_API_ENDPOINT = 'https://api.wayforpay.com/api';
+const WAYFORPAY_API_VERSION = 1;
 const CURRENCY = 'UAH';
+const REFUND_COMMENT = 'Order cancelled by customer';
+const REFUND_ACCEPTED_STATUSES = new Set([
+  'Refunded',
+  'Voided',
+  'RefundInProcessing',
+]);
+
+export type HttpFetch = typeof fetch;
 
 function asString(value: unknown): string {
   if (value === null || value === undefined) {
@@ -46,12 +58,15 @@ function asString(value: unknown): string {
 export class WayForPayPaymentProvider implements PaymentProvider {
   readonly name = 'wayforpay';
 
-  constructor(private readonly config: WayForPayConfig) {}
+  constructor(
+    private readonly config: WayForPayConfig,
+    private readonly http: HttpFetch = fetch,
+  ) {}
 
   createPayment(request: CreatePaymentRequest): Promise<PaymentSession> {
     const orderReference = `${request.orderId}-${randomUUID()}`;
     const orderDate = Math.floor(Date.now() / 1000);
-    const amount = Number((request.amountMinor / 100).toFixed(2));
+    const amount = this.toAmount(request.amountMinor);
     const productName = [`Order ${request.orderId}`];
     const productCount = [1];
     const productPrice = [amount];
@@ -86,6 +101,41 @@ export class WayForPayPaymentProvider implements PaymentProvider {
       method: 'POST',
       formFields,
     });
+  }
+
+  async refund(request: RefundRequest): Promise<void> {
+    const amount = this.toAmount(request.amountMinor);
+    const body = {
+      transactionType: 'REFUND',
+      merchantAccount: this.config.merchantAccount,
+      orderReference: request.providerReference,
+      amount,
+      currency: CURRENCY,
+      comment: REFUND_COMMENT,
+      merchantSignature: this.sign([
+        this.config.merchantAccount,
+        request.providerReference,
+        amount,
+        CURRENCY,
+      ]),
+      apiVersion: WAYFORPAY_API_VERSION,
+    };
+    const response = await this.http(WAYFORPAY_API_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }).catch(() => null);
+    if (!response?.ok) {
+      throw new PaymentRefundFailedError();
+    }
+    const result: unknown = await response.json().catch(() => null);
+    const transactionStatus =
+      typeof result === 'object' && result !== null
+        ? asString((result as Record<string, unknown>).transactionStatus)
+        : '';
+    if (!REFUND_ACCEPTED_STATUSES.has(transactionStatus)) {
+      throw new PaymentRefundFailedError();
+    }
   }
 
   verifyWebhook(payload: unknown): PaymentEvent {
@@ -137,6 +187,10 @@ export class WayForPayPaymentProvider implements PaymentProvider {
       reasonCode: asString(source.reasonCode),
       merchantSignature: asString(source.merchantSignature),
     };
+  }
+
+  private toAmount(amountMinor: number): number {
+    return Number((amountMinor / 100).toFixed(2));
   }
 
   private sign(parts: ReadonlyArray<string | number>): string {

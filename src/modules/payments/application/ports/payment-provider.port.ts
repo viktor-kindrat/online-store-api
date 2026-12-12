@@ -17,6 +17,11 @@ export interface PaymentSession {
   formFields?: PaymentFormFields;
 }
 
+export interface RefundRequest {
+  providerReference: string;
+  amountMinor: number;
+}
+
 export interface PaymentEvent {
   providerReference: string;
   outcome: 'SUCCEEDED' | 'FAILED';
@@ -27,6 +32,7 @@ export interface PaymentProvider {
   createPayment(request: CreatePaymentRequest): Promise<PaymentSession>;
   verifyWebhook(payload: unknown): PaymentEvent;
   acknowledgeWebhook?(providerReference: string): unknown;
+  refund(request: RefundRequest): Promise<void>;
 }
 
 export interface PaymentProviderFactory {

@@ -54,6 +54,17 @@ export class HandlePaymentWebhookUseCase {
       await this.payments.save(payment);
       return this.acknowledge(provider, event.providerReference);
     }
+    const order = await this.orders.getForPayment(payment.orderId);
+    if (order?.status === 'CANCELLED') {
+      payment.markSucceeded(event.providerReference);
+      await provider.refund({
+        providerReference: event.providerReference,
+        amountMinor: payment.amountMinor,
+      });
+      payment.markRefunded();
+      await this.payments.save(payment);
+      return this.acknowledge(provider, event.providerReference);
+    }
     await this.transactions.run(async (tx) => {
       payment.markSucceeded(event.providerReference);
       await this.payments.saveWithin(payment, tx);

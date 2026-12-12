@@ -17,6 +17,10 @@ export class MockPaymentProvider implements PaymentProvider {
     });
   }
 
+  refund(): Promise<void> {
+    return Promise.resolve();
+  }
+
   verifyWebhook(payload: unknown): PaymentEvent {
     const body = (payload ?? {}) as {
       providerReference?: unknown;

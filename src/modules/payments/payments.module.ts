@@ -12,6 +12,7 @@ import { OrderPaidPublisher } from './application/events/order-paid.publisher.js
 import { SalesAuditObserver } from './application/events/sales-audit.observer.js';
 import { PAYMENT_PROVIDER_FACTORY } from './application/ports/payment-provider.port.js';
 import { PAYMENT_REPOSITORY } from './application/ports/payment.repository.port.js';
+import { CancelOrderUseCase } from './application/use-cases/cancel-order.use-case.js';
 import { HandlePaymentWebhookUseCase } from './application/use-cases/handle-payment-webhook.use-case.js';
 import { InitiatePaymentUseCase } from './application/use-cases/initiate-payment.use-case.js';
 import { ListOrderPaymentsUseCase } from './application/use-cases/list-order-payments.use-case.js';
@@ -19,6 +20,7 @@ import { PaymentAttemptOrmEntity } from './infrastructure/persistence/payment-at
 import { PaymentOrmEntity } from './infrastructure/persistence/payment.orm-entity.js';
 import { TypeOrmPaymentRepository } from './infrastructure/persistence/typeorm-payment.repository.js';
 import { DefaultPaymentProviderFactory } from './infrastructure/providers/default-payment-provider.factory.js';
+import { OrderCancellationController } from './presentation/http/order-cancellation.controller.js';
 import { PaymentsController } from './presentation/http/payments.controller.js';
 import { PaymentWebhookController } from './presentation/http/webhook.controller.js';
 
@@ -29,11 +31,16 @@ import { PaymentWebhookController } from './presentation/http/webhook.controller
     InventoryModule,
     IdempotencyModule,
   ],
-  controllers: [PaymentsController, PaymentWebhookController],
+  controllers: [
+    PaymentsController,
+    PaymentWebhookController,
+    OrderCancellationController,
+  ],
   providers: [
     InitiatePaymentUseCase,
     HandlePaymentWebhookUseCase,
     ListOrderPaymentsUseCase,
+    CancelOrderUseCase,
     OrderPaidPublisher,
     NotificationObserver,
     SalesAuditObserver,

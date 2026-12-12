@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  INVENTORY_PORT,
+  type InventoryPort,
+} from '../../../inventory/public/inventory.port.js';
+import {
   TRANSACTION_MANAGER,
   type TransactionManager,
 } from '../../../../shared/application/transaction.js';
@@ -21,6 +25,7 @@ export interface ChangeOrderStatusCommand {
 export class ChangeOrderStatusUseCase {
   constructor(
     @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
+    @Inject(INVENTORY_PORT) private readonly inventory: InventoryPort,
     @Inject(TRANSACTION_MANAGER)
     private readonly transactions: TransactionManager,
   ) {}
@@ -33,10 +38,17 @@ export class ChangeOrderStatusUseCase {
     if (!order) {
       throw new OrderNotFoundError();
     }
+    const cancelling = command.status === 'CANCELLED';
+    if (cancelling && order.hasCapturedPayment()) {
+      throw new InvalidOrderTransitionError();
+    }
     order.changeStatus(command.status);
-    await this.transactions.run((tx) =>
-      this.orders.setStatus(order.id, order.status, tx),
-    );
+    await this.transactions.run(async (tx) => {
+      if (cancelling) {
+        await this.inventory.releaseReservation(order.id, tx);
+      }
+      await this.orders.setStatus(order.id, order.status, tx);
+    });
     return toOrderView(order);
   }
 }

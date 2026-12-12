@@ -35,3 +35,9 @@ export function toPaymentView(payment: Payment): PaymentView {
     })),
   };
 }
+
+export class OrderCancellationView {
+  orderId: string;
+  status: 'CANCELLED';
+  refundedMinor: number;
+}

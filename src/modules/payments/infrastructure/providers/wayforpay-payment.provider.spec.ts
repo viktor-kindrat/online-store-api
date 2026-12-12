@@ -1,7 +1,9 @@
 import { createHmac } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { PaymentRefundFailedError } from '../../domain/errors/payment-refund-failed.error.js';
 import {
   WayForPayPaymentProvider,
+  type HttpFetch,
   type WayForPayConfig,
 } from './wayforpay-payment.provider.js';
 
@@ -133,5 +135,50 @@ describe('WayForPayPaymentProvider', () => {
     expect(ack.signature).toBe(
       md5(config.secretKey, [ack.orderReference, ack.status, ack.time]),
     );
+  });
+
+  it('requests a signed REFUND for the captured transaction', async () => {
+    const http = vi.fn<HttpFetch>().mockResolvedValue(
+      Response.json({ transactionStatus: 'Refunded', reasonCode: 1100 }),
+    );
+    const provider = new WayForPayPaymentProvider(config, http);
+
+    await provider.refund({ providerReference: 'order-1-abc', amountMinor: 154736 });
+
+    expect(http).toHaveBeenCalledTimes(1);
+    const [url, init] = http.mock.calls[0] ?? [];
+    expect(url).toBe('https://api.wayforpay.com/api');
+    const body = JSON.parse(init?.body as string) as Record<string, unknown>;
+    expect(body).toMatchObject({
+      transactionType: 'REFUND',
+      merchantAccount: config.merchantAccount,
+      orderReference: 'order-1-abc',
+      amount: 1547.36,
+      currency: 'UAH',
+      apiVersion: 1,
+    });
+    expect(body.merchantSignature).toBe(
+      md5(config.secretKey, [config.merchantAccount, 'order-1-abc', 1547.36, 'UAH']),
+    );
+  });
+
+  it('fails when WayForPay declines the refund', async () => {
+    const http = vi.fn<HttpFetch>().mockResolvedValue(
+      Response.json({ transactionStatus: 'Declined', reasonCode: 1109 }),
+    );
+    const provider = new WayForPayPaymentProvider(config, http);
+
+    await expect(
+      provider.refund({ providerReference: 'order-1-abc', amountMinor: 100 }),
+    ).rejects.toThrow(PaymentRefundFailedError);
+  });
+
+  it('fails when WayForPay is unreachable', async () => {
+    const http = vi.fn<HttpFetch>().mockRejectedValue(new Error('offline'));
+    const provider = new WayForPayPaymentProvider(config, http);
+
+    await expect(
+      provider.refund({ providerReference: 'order-1-abc', amountMinor: 100 }),
+    ).rejects.toThrow(PaymentRefundFailedError);
   });
 });

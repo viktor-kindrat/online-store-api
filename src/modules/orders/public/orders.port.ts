@@ -8,9 +8,11 @@ export interface OrderPaymentView {
   customerId: string;
   amountMinor: number;
   status: OrderStatus;
+  cancellable: boolean;
 }
 
 export interface OrdersPort {
   getForPayment(orderId: string): Promise<OrderPaymentView | null>;
   markPaid(orderId: string, tx: TransactionContext): Promise<void>;
+  cancel(orderId: string, tx: TransactionContext): Promise<void>;
 }

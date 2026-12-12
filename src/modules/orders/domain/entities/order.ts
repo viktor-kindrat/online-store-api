@@ -3,6 +3,7 @@ import type { DeliveryMethodCode } from '../delivery-method.js';
 import { InvalidOrderTransitionError } from '../errors/invalid-order-transition.error.js';
 import {
   ALLOWED_ORDER_TRANSITIONS,
+  CAPTURED_PAYMENT_STATUSES,
   type OrderStatus,
 } from '../order-status.js';
 import type { ShippingAddress } from '../shipping-address.js';
@@ -60,6 +61,14 @@ export class Order {
 
   cancel(): void {
     this.transitionTo('CANCELLED');
+  }
+
+  canBeCancelled(): boolean {
+    return ALLOWED_ORDER_TRANSITIONS[this.status].includes('CANCELLED');
+  }
+
+  hasCapturedPayment(): boolean {
+    return CAPTURED_PAYMENT_STATUSES.includes(this.status);
   }
 
   changeStatus(next: OrderStatus): void {

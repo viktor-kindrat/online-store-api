@@ -14,6 +14,7 @@ export class OrderItemView {
 export class OrderView {
   id: string;
   status: OrderStatus;
+  cancellable: boolean;
   subtotalMinor: number;
   discountMinor: number;
   deliveryMethod: DeliveryMethodCode;
@@ -29,6 +30,7 @@ export function toOrderView(order: Order): OrderView {
   return {
     id: order.id,
     status: order.status,
+    cancellable: order.canBeCancelled(),
     subtotalMinor: order.subtotalMinor,
     discountMinor: order.discountMinor,
     deliveryMethod: order.deliveryMethod,
