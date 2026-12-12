@@ -13,6 +13,10 @@ import {
   type ProductAttributeRepository,
 } from '../ports/product-attribute.repository.port.js';
 import {
+  RICH_TEXT_SANITIZER,
+  type RichTextSanitizer,
+} from '../ports/rich-text-sanitizer.port.js';
+import {
   PRODUCT_REPOSITORY,
   type ProductRepository,
 } from '../ports/product.repository.port.js';
@@ -37,6 +41,8 @@ export class UpdateProductUseCase {
     @Inject(PRODUCT_ATTRIBUTE_REPOSITORY)
     private readonly attributes: ProductAttributeRepository,
     private readonly catalogChanged: CatalogChangedPublisher,
+    @Inject(RICH_TEXT_SANITIZER)
+    private readonly richText: RichTextSanitizer,
   ) {}
 
   async execute(id: string, command: UpdateProductCommand): Promise<ProductView> {
@@ -53,7 +59,10 @@ export class UpdateProductUseCase {
     product.update({
       categoryId: command.categoryId,
       name: command.name,
-      description: command.description,
+      description:
+        command.description === undefined
+          ? undefined
+          : this.richText.sanitize(command.description),
       priceMinor: command.priceMinor,
       status: command.status,
       maxPerOrder: command.maxPerOrder,

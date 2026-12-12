@@ -718,6 +718,19 @@ const CATALOG: SeedCategory[] = [
   },
 ];
 
+const DEVELOPMENT_ADMIN_PASSWORD = 'admin12345';
+
+function adminPassword(): string {
+  const configured = process.env.ADMIN_PASSWORD;
+  if (configured) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('ADMIN_PASSWORD must be set to create the admin in production');
+  }
+  return DEVELOPMENT_ADMIN_PASSWORD;
+}
+
 async function seedAdmin(): Promise<void> {
   const users = AppDataSource.getRepository(UserAccountOrmEntity);
   const email = (process.env.ADMIN_EMAIL ?? 'admin@example.com').toLowerCase();
@@ -727,10 +740,7 @@ async function seedAdmin(): Promise<void> {
   const admin = new UserAccountOrmEntity();
   admin.id = randomUUID();
   admin.email = email;
-  admin.passwordHash = await bcrypt.hash(
-    process.env.ADMIN_PASSWORD ?? 'admin12345',
-    SALT_ROUNDS,
-  );
+  admin.passwordHash = await bcrypt.hash(adminPassword(), SALT_ROUNDS);
   admin.role = 'ADMIN';
   admin.emailVerifiedAt = new Date();
   await users.save(admin);

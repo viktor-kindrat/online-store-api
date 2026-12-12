@@ -52,6 +52,8 @@ import { CategoriesController } from './presentation/http/categories.controller.
 import { MediaAssetsController } from './presentation/http/media-assets.controller.js';
 import { MediaController } from './presentation/http/media.controller.js';
 import { ProductsController } from './presentation/http/products.controller.js';
+import { RICH_TEXT_SANITIZER } from './application/ports/rich-text-sanitizer.port.js';
+import { SanitizeHtmlRichTextSanitizer } from './infrastructure/rich-text/sanitize-html-rich-text.sanitizer.js';
 
 @Module({
   imports: [
@@ -108,6 +110,7 @@ import { ProductsController } from './presentation/http/products.controller.js';
       useClass: TypeOrmProductAttributeRepository,
     },
     { provide: MEDIA_ASSET_REPOSITORY, useClass: TypeOrmMediaAssetRepository },
+    { provide: RICH_TEXT_SANITIZER, useClass: SanitizeHtmlRichTextSanitizer },
     {
       provide: STORAGE_PORT,
       useFactory: (config: ConfigService<Env, true>) =>
