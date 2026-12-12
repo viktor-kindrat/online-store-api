@@ -12,11 +12,12 @@ import { WayForPayProviderCreator } from './wayforpay-payment-provider.creator.j
 
 @Injectable()
 export class DefaultPaymentProviderFactory implements PaymentProviderFactory {
-  private readonly creators: Record<string, PaymentProviderCreator>;
+  private readonly creators = new Map<string, PaymentProviderCreator>();
 
   constructor(private readonly config: ConfigService<Env, true>) {
-    const creators: Record<string, PaymentProviderCreator> = {
-      wayforpay: new WayForPayProviderCreator({
+    this.creators.set(
+      'wayforpay',
+      new WayForPayProviderCreator({
         merchantAccount:
           this.config.get('WAYFORPAY_MERCHANT_ACCOUNT', { infer: true }) ?? '',
         secretKey:
@@ -28,19 +29,17 @@ export class DefaultPaymentProviderFactory implements PaymentProviderFactory {
         })}/api/v1/webhooks/payments/wayforpay`,
         returnUrl: `${this.config.get('WEB_PUBLIC_URL', { infer: true })}/orders`,
       }),
-    };
+    );
 
     if (this.config.get('NODE_ENV', { infer: true }) !== 'production') {
       const mockCreator = new MockPaymentProviderCreator();
-      creators.mock = mockCreator;
-      creators.sandbox = mockCreator;
+      this.creators.set('mock', mockCreator);
+      this.creators.set('sandbox', mockCreator);
     }
-
-    this.creators = creators;
   }
 
   create(providerName: string): PaymentProvider {
-    const creator = this.creators[providerName];
+    const creator = this.creators.get(providerName);
     if (!creator) {
       throw new UnknownPaymentProviderError();
     }

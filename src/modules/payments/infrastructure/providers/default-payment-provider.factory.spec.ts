@@ -39,6 +39,7 @@ describe('DefaultPaymentProviderFactory', () => {
       configWith({ NODE_ENV: 'production' }),
     );
     expect(() => factory.create('whatever')).toThrow(UnknownPaymentProviderError);
+    expect(() => factory.create('__proto__')).toThrow(UnknownPaymentProviderError);
   });
 
   it('exposes the mock provider outside production', () => {
