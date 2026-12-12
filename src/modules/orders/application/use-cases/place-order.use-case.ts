@@ -24,7 +24,7 @@ import {
   type TransactionManager,
 } from '../../../../shared/application/transaction.js';
 import type { DeliveryMethodCode } from '../../domain/delivery-method.js';
-import { deliveryFeeOf } from '../../domain/delivery-method.js';
+import { DeliveryFeeResolver } from '../services/delivery-fee.resolver.js';
 import { Order } from '../../domain/entities/order.js';
 import { OrderItem } from '../../domain/entities/order-item.js';
 import { EmptyCartError } from '../../domain/errors/empty-cart.error.js';
@@ -61,6 +61,7 @@ export class PlaceOrderUseCase {
     private readonly orderNumbers: OrderNumberGenerator,
     @Inject(TRANSACTION_MANAGER)
     private readonly transactions: TransactionManager,
+    private readonly deliveryFees: DeliveryFeeResolver,
   ) {}
 
   async execute(command: PlaceOrderCommand): Promise<OrderView> {
@@ -111,7 +112,7 @@ export class PlaceOrderUseCase {
       subtotalMinor,
       discountMinor,
       deliveryMethod: command.deliveryMethod,
-      deliveryFeeMinor: deliveryFeeOf(command.deliveryMethod),
+      deliveryFeeMinor: await this.deliveryFees.feeFor(command.deliveryMethod),
       shippingAddress: command.shippingAddress,
       promotionId,
     });

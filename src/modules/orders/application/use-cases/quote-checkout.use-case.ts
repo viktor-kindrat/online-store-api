@@ -16,7 +16,7 @@ import {
   type PromotionsPort,
 } from '../../../promotions/public/promotions.port.js';
 import type { DeliveryMethodCode } from '../../domain/delivery-method.js';
-import { deliveryFeeOf } from '../../domain/delivery-method.js';
+import { DeliveryFeeResolver } from '../services/delivery-fee.resolver.js';
 import { EmptyCartError } from '../../domain/errors/empty-cart.error.js';
 import { ProductUnavailableError } from '../../domain/errors/product-unavailable.error.js';
 import {
@@ -39,6 +39,7 @@ export class QuoteCheckoutUseCase {
     @Inject(CATALOG_READER) private readonly catalog: CatalogReader,
     @Inject(INVENTORY_PORT) private readonly inventory: InventoryPort,
     @Inject(PROMOTIONS_PORT) private readonly promotions: PromotionsPort,
+    private readonly deliveryFees: DeliveryFeeResolver,
   ) {}
 
   async execute(command: QuoteCheckoutCommand): Promise<QuoteView> {
@@ -85,7 +86,7 @@ export class QuoteCheckoutUseCase {
       discountMinor = evaluation.discountMinor;
     }
 
-    const deliveryFeeMinor = deliveryFeeOf(command.deliveryMethod);
+    const deliveryFeeMinor = await this.deliveryFees.feeFor(command.deliveryMethod);
     const totalMinor = subtotalMinor - discountMinor + deliveryFeeMinor;
     assertTotalPayable(totalMinor);
     return {
