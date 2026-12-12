@@ -19,7 +19,70 @@ function md5(secret: string, parts: ReadonlyArray<string | number>): string {
   return createHmac('md5', secret).update(parts.join(';')).digest('hex');
 }
 
+function signedWebhook(
+  overrides: Partial<Record<string, string>> = {},
+): Record<string, string> {
+  const body = {
+    merchantAccount: config.merchantAccount,
+    orderReference: 'order-3',
+    amount: '1547.36',
+    currency: 'UAH',
+    authCode: '123456',
+    cardPan: '44****1111',
+    transactionStatus: 'Approved',
+    reasonCode: '1100',
+    ...overrides,
+  };
+  const merchantSignature = md5(config.secretKey, [
+    body.merchantAccount,
+    body.orderReference,
+    body.amount,
+    body.currency,
+    body.authCode,
+    body.cardPan,
+    body.transactionStatus,
+    body.reasonCode,
+  ]);
+  return { ...body, merchantSignature };
+}
+
 describe('WayForPayPaymentProvider', () => {
+  it('reports the paid amount in minor units', () => {
+    const provider = new WayForPayPaymentProvider(config);
+
+    expect(provider.verifyWebhook(signedWebhook())).toEqual({
+      providerReference: 'order-3',
+      outcome: 'SUCCEEDED',
+      amountMinor: 154736,
+    });
+  });
+
+  it('treats an approved payment in another currency as FAILED', () => {
+    const provider = new WayForPayPaymentProvider(config);
+
+    const event = provider.verifyWebhook(signedWebhook({ currency: 'USD' }));
+
+    expect(event).toEqual({ providerReference: 'order-3', outcome: 'FAILED' });
+  });
+
+  it('treats an unparseable amount as FAILED', () => {
+    const provider = new WayForPayPaymentProvider(config);
+
+    const event = provider.verifyWebhook(signedWebhook({ amount: '1e3' }));
+
+    expect(event.outcome).toBe('FAILED');
+  });
+
+  it('ignores a webhook signed for another merchant account', () => {
+    const provider = new WayForPayPaymentProvider(config);
+
+    const event = provider.verifyWebhook(
+      signedWebhook({ merchantAccount: 'someone_else' }),
+    );
+
+    expect(event.providerReference).toBe('');
+  });
+
   it('signs the purchase form with the documented field order', async () => {
     const provider = new WayForPayPaymentProvider(config);
 

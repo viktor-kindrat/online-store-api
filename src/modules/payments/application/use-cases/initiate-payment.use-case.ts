@@ -36,14 +36,13 @@ export class InitiatePaymentUseCase {
     if (order.status !== 'PENDING_PAYMENT') {
       throw new OrderNotPayableError();
     }
-    const provider = this.providerFactory.create(command.providerName);
+    const { providerName, session } = await this.providerFactory.startPayment(
+      command.providerName,
+      { orderId: command.orderId, amountMinor: order.amountMinor },
+    );
     const payment =
       (await this.payments.findByOrderId(command.orderId)) ??
-      Payment.create(command.orderId, order.amountMinor, provider.name);
-    const session = await provider.createPayment({
-      orderId: command.orderId,
-      amountMinor: order.amountMinor,
-    });
+      Payment.create(command.orderId, order.amountMinor, providerName);
     const attempt = payment.addAttempt(session.providerReference);
     await this.payments.save(payment);
     const view: PaymentInitiatedView = {

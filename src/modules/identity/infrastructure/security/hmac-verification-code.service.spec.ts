@@ -18,6 +18,16 @@ describe('HmacVerificationCodeService', () => {
     expect(service({ EMAIL_VERIFICATION_FIXED_CODE: '111111' }).generate()).toBe('111111');
   });
 
+  it('never issues the fixed code in production', () => {
+    const codes = service({
+      NODE_ENV: 'production',
+      EMAIL_VERIFICATION_FIXED_CODE: '111111',
+    });
+
+    expect(codes.generate()).toMatch(/^\d{6}$/);
+    expect(new Set(Array.from({ length: 20 }, () => codes.generate())).size).toBeGreaterThan(1);
+  });
+
   it('matches only the code it hashed for that user', () => {
     const codes = service();
     const codeHash = codes.hash('user-1', '123456');

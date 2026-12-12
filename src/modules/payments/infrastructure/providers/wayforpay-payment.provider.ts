@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type {
   CreatePaymentRequest,
   PaymentEvent,
@@ -150,12 +150,24 @@ export class WayForPayPaymentProvider implements PaymentProvider {
       body.transactionStatus,
       body.reasonCode,
     ]);
-    if (expected !== body.merchantSignature) {
+    if (
+      !this.signaturesMatch(expected, body.merchantSignature) ||
+      body.merchantAccount !== this.config.merchantAccount
+    ) {
       return { providerReference: '', outcome: 'FAILED' };
+    }
+    const amountMinor = this.toMinor(body.amount);
+    const approved =
+      body.transactionStatus === 'Approved' &&
+      body.currency === CURRENCY &&
+      amountMinor !== null;
+    if (!approved) {
+      return { providerReference: body.orderReference, outcome: 'FAILED' };
     }
     return {
       providerReference: body.orderReference,
-      outcome: body.transactionStatus === 'Approved' ? 'SUCCEEDED' : 'FAILED',
+      outcome: 'SUCCEEDED',
+      amountMinor,
     };
   }
 
@@ -187,6 +199,22 @@ export class WayForPayPaymentProvider implements PaymentProvider {
       reasonCode: asString(source.reasonCode),
       merchantSignature: asString(source.merchantSignature),
     };
+  }
+
+  private signaturesMatch(expected: string, received: string): boolean {
+    const expectedBytes = Buffer.from(expected, 'utf8');
+    const receivedBytes = Buffer.from(received, 'utf8');
+    return (
+      expectedBytes.length === receivedBytes.length &&
+      timingSafeEqual(expectedBytes, receivedBytes)
+    );
+  }
+
+  private toMinor(amount: string): number | null {
+    if (!/^\d+(\.\d{1,2})?$/.test(amount)) {
+      return null;
+    }
+    return Math.round(Number(amount) * 100);
   }
 
   private toAmount(amountMinor: number): number {

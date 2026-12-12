@@ -25,6 +25,12 @@ export interface RefundRequest {
 export interface PaymentEvent {
   providerReference: string;
   outcome: 'SUCCEEDED' | 'FAILED';
+  amountMinor?: number;
+}
+
+export interface StartedPayment {
+  providerName: string;
+  session: PaymentSession;
 }
 
 export interface PaymentProvider {
@@ -37,4 +43,8 @@ export interface PaymentProvider {
 
 export interface PaymentProviderFactory {
   create(providerName: string): PaymentProvider;
+  startPayment(
+    providerName: string,
+    request: CreatePaymentRequest,
+  ): Promise<StartedPayment>;
 }

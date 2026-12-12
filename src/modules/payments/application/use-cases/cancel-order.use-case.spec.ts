@@ -38,7 +38,10 @@ function setup(order: OrderPaymentView | null, payment: Payment | null) {
     verifyWebhook: vi.fn<PaymentProvider['verifyWebhook']>(),
     refund: vi.fn<PaymentProvider['refund']>().mockResolvedValue(undefined),
   };
-  const factory: PaymentProviderFactory = { create: () => provider };
+  const factory: PaymentProviderFactory = {
+    create: () => provider,
+    startPayment: vi.fn<PaymentProviderFactory['startPayment']>(),
+  };
   const commits = { count: 0 };
   const transactions: TransactionManager = {
     run: async (work) => {

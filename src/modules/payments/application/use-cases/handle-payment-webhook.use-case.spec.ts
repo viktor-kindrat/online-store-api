@@ -8,6 +8,7 @@ import type {
 import { Payment } from '../../domain/entities/payment.js';
 import type { OrderPaidPublisher } from '../events/order-paid.publisher.js';
 import type {
+  PaymentEvent,
   PaymentProvider,
   PaymentProviderFactory,
 } from '../ports/payment-provider.port.js';
@@ -17,7 +18,11 @@ import { HandlePaymentWebhookUseCase } from './handle-payment-webhook.use-case.j
 const REFERENCE = 'provider-ref-1';
 const TX = { brand: 'TransactionContext' } as TransactionContext;
 
-function setup(payment: Payment, markPaidOutcome: MarkPaidOutcome = 'PAID') {
+function setup(
+  payment: Payment,
+  markPaidOutcome: MarkPaidOutcome = 'PAID',
+  event: PaymentEvent = { providerReference: REFERENCE, outcome: 'SUCCEEDED' },
+) {
   const markPaid = vi.fn<OrdersPort['markPaid']>().mockResolvedValue(markPaidOutcome);
   const commitReservation = vi
     .fn<InventoryPort['commitReservation']>()
@@ -30,10 +35,13 @@ function setup(payment: Payment, markPaidOutcome: MarkPaidOutcome = 'PAID') {
   const provider: PaymentProvider = {
     name: 'any',
     createPayment: vi.fn<PaymentProvider['createPayment']>(),
-    verifyWebhook: () => ({ providerReference: REFERENCE, outcome: 'SUCCEEDED' }),
+    verifyWebhook: () => event,
     refund,
   };
-  const factory: PaymentProviderFactory = { create: () => provider };
+  const factory: PaymentProviderFactory = {
+    create: () => provider,
+    startPayment: vi.fn<PaymentProviderFactory['startPayment']>(),
+  };
   const transactions: TransactionManager = { run: (work) => work(TX) };
   const useCase = new HandlePaymentWebhookUseCase(
     factory,
@@ -88,6 +96,36 @@ describe('HandlePaymentWebhookUseCase', () => {
     expect(saveWithin).toHaveBeenCalledWith(payment, TX);
     expect(commitReservation).toHaveBeenCalledWith('order-1', TX);
     expect(publish).toHaveBeenCalledWith({ orderId: 'order-1', amountMinor: 1000 });
+  });
+
+  it('fails the payment instead of paying the order when the paid amount differs', async () => {
+    const payment = wayForPayPayment();
+    const { useCase, markPaid, save, publish } = setup(payment, 'PAID', {
+      providerReference: REFERENCE,
+      outcome: 'SUCCEEDED',
+      amountMinor: 1,
+    });
+
+    await useCase.execute({ providerName: 'wayforpay', payload: {} });
+
+    expect(payment.status).toBe('FAILED');
+    expect(save).toHaveBeenCalledWith(payment);
+    expect(markPaid).not.toHaveBeenCalled();
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('pays the order when the reported amount matches', async () => {
+    const payment = wayForPayPayment();
+    const { useCase, markPaid } = setup(payment, 'PAID', {
+      providerReference: REFERENCE,
+      outcome: 'SUCCEEDED',
+      amountMinor: 1000,
+    });
+
+    await useCase.execute({ providerName: 'wayforpay', payload: {} });
+
+    expect(payment.status).toBe('SUCCEEDED');
+    expect(markPaid).toHaveBeenCalledWith('order-1', TX);
   });
 
   it('refunds a payment that arrives after the order was cancelled', async () => {

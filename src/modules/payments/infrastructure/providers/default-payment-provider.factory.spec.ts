@@ -34,6 +34,27 @@ describe('DefaultPaymentProviderFactory', () => {
     expect(() => factory.create('sandbox')).toThrow(UnknownPaymentProviderError);
   });
 
+  it('does not offer WayForPay until its credentials are configured', () => {
+    const factory = new DefaultPaymentProviderFactory(
+      configWith({ NODE_ENV: 'production', WAYFORPAY_SECRET_KEY: '' }),
+    );
+    expect(() => factory.create('wayforpay')).toThrow(UnknownPaymentProviderError);
+  });
+
+  it('starts a payment through the creator and reports which provider opened it', async () => {
+    const factory = new DefaultPaymentProviderFactory(
+      configWith({ NODE_ENV: 'development' }),
+    );
+
+    const started = await factory.startPayment('mock', {
+      orderId: 'order-1',
+      amountMinor: 1000,
+    });
+
+    expect(started.providerName).toBe('mock');
+    expect(started.session.providerReference).not.toBe('');
+  });
+
   it('throws on an unknown provider instead of falling back to mock', () => {
     const factory = new DefaultPaymentProviderFactory(
       configWith({ NODE_ENV: 'production' }),

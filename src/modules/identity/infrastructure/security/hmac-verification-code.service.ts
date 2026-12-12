@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import type { Env } from '../../../../infrastructure/config/env.schema.js';
@@ -12,9 +12,18 @@ export class HmacVerificationCodeService implements VerificationCodeService {
   private readonly secret: string;
   private readonly fixedCode: string | undefined;
 
+  private readonly logger = new Logger(HmacVerificationCodeService.name);
+
   constructor(config: ConfigService<Env, true>) {
     this.secret = config.get('JWT_ACCESS_SECRET', { infer: true });
-    this.fixedCode = config.get('EMAIL_VERIFICATION_FIXED_CODE', { infer: true });
+    const fixedCode = config.get('EMAIL_VERIFICATION_FIXED_CODE', { infer: true });
+    const isProduction = config.get('NODE_ENV', { infer: true }) === 'production';
+    if (fixedCode && isProduction) {
+      this.logger.warn(
+        'EMAIL_VERIFICATION_FIXED_CODE is ignored in production; random codes are issued',
+      );
+    }
+    this.fixedCode = isProduction ? undefined : fixedCode;
   }
 
   generate(): string {

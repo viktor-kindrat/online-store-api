@@ -53,7 +53,9 @@ export class HandlePaymentWebhookUseCase {
     if (payment.provider !== command.providerName) {
       return this.acknowledge(provider, event.providerReference);
     }
-    if (event.outcome === 'FAILED') {
+    const amountMismatch =
+      event.amountMinor !== undefined && event.amountMinor !== payment.amountMinor;
+    if (event.outcome === 'FAILED' || amountMismatch) {
       payment.markFailed(event.providerReference);
       await this.payments.save(payment);
       return this.acknowledge(provider, event.providerReference);

@@ -4,7 +4,13 @@ const booleanFromString = z
   .enum(['true', 'false'])
   .transform((value) => value === 'true');
 
-export const envSchema = z.object({
+const WAYFORPAY_SETTINGS = [
+  'WAYFORPAY_MERCHANT_ACCOUNT',
+  'WAYFORPAY_SECRET_KEY',
+  'WAYFORPAY_DOMAIN',
+] as const;
+
+const baseEnvSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
@@ -49,6 +55,21 @@ export const envSchema = z.object({
     .string()
     .regex(/^\d{6}$/)
     .optional(),
+});
+
+export const envSchema = baseEnvSchema.superRefine((env, context) => {
+  if (env.PAYMENT_PROVIDER !== 'wayforpay') {
+    return;
+  }
+  for (const setting of WAYFORPAY_SETTINGS) {
+    if (!env[setting]?.trim()) {
+      context.addIssue({
+        code: 'custom',
+        path: [setting],
+        message: `${setting} is required when PAYMENT_PROVIDER is wayforpay`,
+      });
+    }
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;
