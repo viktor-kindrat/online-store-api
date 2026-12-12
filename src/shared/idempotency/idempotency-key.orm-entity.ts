@@ -11,10 +11,10 @@ export class IdempotencyKeyOrmEntity {
   @Column({ type: 'varchar', length: 64 })
   requestFingerprint!: string;
 
-  @Column({ type: 'integer' })
-  responseStatus!: number;
+  @Column({ type: 'integer', nullable: true })
+  responseStatus!: number | null;
 
-  @Column({ type: 'jsonb' })
+  @Column({ type: 'jsonb', nullable: true })
   responseBody!: unknown;
 
   @CreateDateColumn({ type: 'timestamptz' })

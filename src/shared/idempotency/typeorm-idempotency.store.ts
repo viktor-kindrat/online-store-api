@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, LessThan, Repository } from 'typeorm';
 import { IdempotencyKeyOrmEntity } from './idempotency-key.orm-entity.js';
 import type {
+  IdempotencyClaim,
+  IdempotencyClaimResult,
   IdempotencyStore,
-  StoredIdempotentResponse,
 } from './idempotency.store.js';
 
 @Injectable()
@@ -14,30 +15,72 @@ export class TypeOrmIdempotencyStore implements IdempotencyStore {
     private readonly repository: Repository<IdempotencyKeyOrmEntity>,
   ) {}
 
-  async find(
-    key: string,
-    ownerId: string,
-  ): Promise<StoredIdempotentResponse | null> {
-    const row = await this.repository.findOne({ where: { key, ownerId } });
-    if (!row) {
-      return null;
+  async claim(
+    claim: IdempotencyClaim,
+    staleBefore: Date,
+  ): Promise<IdempotencyClaimResult> {
+    const inserted = await this.repository
+      .createQueryBuilder()
+      .insert()
+      .values({
+        key: claim.key,
+        ownerId: claim.ownerId,
+        requestFingerprint: claim.requestFingerprint,
+        responseStatus: null,
+      })
+      .orIgnore()
+      .returning(['key'])
+      .execute();
+    if (inserted.raw.length > 0) {
+      return { outcome: 'claimed' };
+    }
+
+    const takenOver = await this.repository.update(
+      {
+        key: claim.key,
+        ownerId: claim.ownerId,
+        requestFingerprint: claim.requestFingerprint,
+        responseStatus: IsNull(),
+        createdAt: LessThan(staleBefore),
+      },
+      { createdAt: new Date() },
+    );
+    if ((takenOver.affected ?? 0) > 0) {
+      return { outcome: 'claimed' };
+    }
+
+    const existing = await this.repository.findOneOrFail({
+      where: { key: claim.key, ownerId: claim.ownerId },
+    });
+    if (existing.responseStatus === null) {
+      return {
+        outcome: 'in_progress',
+        requestFingerprint: existing.requestFingerprint,
+      };
     }
     return {
-      key: row.key,
-      ownerId: row.ownerId,
-      requestFingerprint: row.requestFingerprint,
-      responseStatus: row.responseStatus,
-      responseBody: row.responseBody,
+      outcome: 'completed',
+      response: {
+        requestFingerprint: existing.requestFingerprint,
+        responseStatus: existing.responseStatus,
+        responseBody: existing.responseBody,
+      },
     };
   }
 
-  async save(record: StoredIdempotentResponse): Promise<void> {
-    const row = new IdempotencyKeyOrmEntity();
-    row.key = record.key;
-    row.ownerId = record.ownerId;
-    row.requestFingerprint = record.requestFingerprint;
-    row.responseStatus = record.responseStatus;
-    row.responseBody = record.responseBody;
-    await this.repository.save(row).catch(() => undefined);
+  async complete(
+    key: string,
+    ownerId: string,
+    responseStatus: number,
+    responseBody: unknown,
+  ): Promise<void> {
+    await this.repository.update(
+      { key, ownerId },
+      { responseStatus, responseBody: responseBody as object },
+    );
+  }
+
+  async release(key: string, ownerId: string): Promise<void> {
+    await this.repository.delete({ key, ownerId, responseStatus: IsNull() });
   }
 }
