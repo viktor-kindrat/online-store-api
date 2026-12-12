@@ -17,8 +17,6 @@ import { AddProductImageUseCase } from '../../application/use-cases/add-product-
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 interface UploadedImageFile {
-  originalname: string;
-  mimetype: string;
   buffer: Buffer;
   size: number;
 }
@@ -42,9 +40,7 @@ export class AdminProductImagesController {
     }
     return this.addProductImage.execute({
       productId: id,
-      originalName: file.originalname,
       buffer: file.buffer,
-      contentType: file.mimetype,
     });
   }
 }

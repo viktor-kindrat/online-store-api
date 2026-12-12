@@ -15,8 +15,6 @@ import { UploadMediaUseCase } from '../../application/use-cases/upload-media.use
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
 
 interface UploadedMediaFile {
-  originalname: string;
-  mimetype: string;
   buffer: Buffer;
   size: number;
 }
@@ -38,9 +36,7 @@ export class AdminMediaController {
       throw new InvalidMediaAssetError();
     }
     return this.uploadMedia.execute({
-      originalName: file.originalname,
       buffer: file.buffer,
-      contentType: file.mimetype,
     });
   }
 }
