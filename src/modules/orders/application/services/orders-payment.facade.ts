@@ -6,6 +6,7 @@ import {
 import type { TransactionContext } from '../../../../shared/application/transaction.js';
 import { OrderNotFoundError } from '../../domain/errors/order-not-found.error.js';
 import type {
+  MarkPaidOutcome,
   OrderPaymentView,
   OrdersPort,
 } from '../../public/orders.port.js';
@@ -34,16 +35,23 @@ export class OrdersPaymentFacade implements OrdersPort {
       : null;
   }
 
-  async markPaid(orderId: string, tx: TransactionContext): Promise<void> {
+  async markPaid(
+    orderId: string,
+    tx: TransactionContext,
+  ): Promise<MarkPaidOutcome> {
     const order = await this.orders.findByIdWithin(orderId, tx);
     if (!order) {
       throw new OrderNotFoundError();
     }
-    if (order.status === 'PAID') {
-      return;
+    if (order.status === 'CANCELLED') {
+      return 'CANCELLED';
+    }
+    if (order.status !== 'PENDING_PAYMENT') {
+      return 'ALREADY_PAID';
     }
     order.markPaid();
     await this.orders.setStatus(order.id, order.status, tx);
+    return 'PAID';
   }
 
   async cancel(orderId: string, tx: TransactionContext): Promise<void> {

@@ -8,6 +8,7 @@ import {
   TRANSACTION_MANAGER,
   type TransactionManager,
 } from '../../../../shared/application/transaction.js';
+import type { Payment } from '../../domain/entities/payment.js';
 import { OrderPaidPublisher } from '../events/order-paid.publisher.js';
 import {
   PAYMENT_PROVIDER_FACTORY,
@@ -57,28 +58,39 @@ export class HandlePaymentWebhookUseCase {
       await this.payments.save(payment);
       return this.acknowledge(provider, event.providerReference);
     }
-    const order = await this.orders.getForPayment(payment.orderId);
-    if (order?.status === 'CANCELLED') {
-      payment.markSucceeded(event.providerReference);
-      await provider.refund({
-        providerReference: event.providerReference,
+    const outcome = await this.transactions.run(async (tx) => {
+      const result = await this.orders.markPaid(payment.orderId, tx);
+      if (result === 'PAID') {
+        payment.markSucceeded(event.providerReference);
+        await this.payments.saveWithin(payment, tx);
+        await this.inventory.commitReservation(payment.orderId, tx);
+      }
+      return result;
+    });
+    if (outcome === 'CANCELLED') {
+      await this.refundLatePayment(provider, payment, event.providerReference);
+    }
+    if (outcome === 'PAID') {
+      await this.publisher.publish({
+        orderId: payment.orderId,
         amountMinor: payment.amountMinor,
       });
-      payment.markRefunded();
-      await this.payments.save(payment);
-      return this.acknowledge(provider, event.providerReference);
     }
-    await this.transactions.run(async (tx) => {
-      payment.markSucceeded(event.providerReference);
-      await this.payments.saveWithin(payment, tx);
-      await this.orders.markPaid(payment.orderId, tx);
-      await this.inventory.commitReservation(payment.orderId, tx);
-    });
-    await this.publisher.publish({
-      orderId: payment.orderId,
+    return this.acknowledge(provider, event.providerReference);
+  }
+
+  private async refundLatePayment(
+    provider: PaymentProvider,
+    payment: Payment,
+    providerReference: string,
+  ): Promise<void> {
+    payment.markSucceeded(providerReference);
+    await provider.refund({
+      providerReference,
       amountMinor: payment.amountMinor,
     });
-    return this.acknowledge(provider, event.providerReference);
+    payment.markRefunded();
+    await this.payments.save(payment);
   }
 
   private acknowledge(

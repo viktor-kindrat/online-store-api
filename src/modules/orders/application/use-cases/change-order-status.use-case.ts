@@ -34,20 +34,21 @@ export class ChangeOrderStatusUseCase {
     if (command.status === 'PAID') {
       throw new InvalidOrderTransitionError();
     }
-    const order = await this.orders.findById(command.orderId);
-    if (!order) {
-      throw new OrderNotFoundError();
-    }
-    const cancelling = command.status === 'CANCELLED';
-    if (cancelling && order.hasCapturedPayment()) {
-      throw new InvalidOrderTransitionError();
-    }
-    order.changeStatus(command.status);
-    await this.transactions.run(async (tx) => {
-      if (cancelling) {
-        await this.inventory.releaseReservation(order.id, tx);
+    const order = await this.transactions.run(async (tx) => {
+      const locked = await this.orders.findByIdWithin(command.orderId, tx);
+      if (!locked) {
+        throw new OrderNotFoundError();
       }
-      await this.orders.setStatus(order.id, order.status, tx);
+      const cancelling = command.status === 'CANCELLED';
+      if (cancelling && locked.hasCapturedPayment()) {
+        throw new InvalidOrderTransitionError();
+      }
+      locked.changeStatus(command.status);
+      if (cancelling) {
+        await this.inventory.releaseReservation(locked.id, tx);
+      }
+      await this.orders.setStatus(locked.id, locked.status, tx);
+      return locked;
     });
     return toOrderView(order);
   }

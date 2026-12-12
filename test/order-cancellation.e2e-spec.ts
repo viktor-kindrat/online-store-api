@@ -186,6 +186,25 @@ describe('Order cancellation (e2e)', () => {
     expect(order.body).toMatchObject({ status: 'CANCELLED', cancellable: false });
   });
 
+  it('refunds and restocks a paid order only once when two cancellations race', async () => {
+    const orderId = await placeOrder(2);
+    await pay(orderId);
+
+    const responses = await Promise.all(
+      [1, 2].map(() =>
+        request(server())
+          .post(`/api/v1/orders/${orderId}/cancellation`)
+          .set('Authorization', auth(customerToken)),
+      ),
+    );
+
+    expect(responses.map((response) => response.status).sort((a, b) => a - b)).toEqual([
+      200, 409,
+    ]);
+    expect(await paymentStatus(orderId)).toBe('REFUNDED');
+    expect(await balance()).toMatchObject({ onHand: STOCK, reserved: 0 });
+  });
+
   it('refuses to cancel an order that has already shipped', async () => {
     const orderId = await placeOrder(1);
     await pay(orderId);

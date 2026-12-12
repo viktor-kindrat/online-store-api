@@ -29,16 +29,19 @@ export class ExpireReservationsUseCase {
     );
     let cancelled = 0;
     for (const orderId of orderIds) {
-      const order = await this.orders.findById(orderId);
-      if (!order || order.status !== 'PENDING_PAYMENT') {
-        continue;
-      }
-      order.cancel();
-      await this.transactions.run(async (tx) => {
+      const expired = await this.transactions.run(async (tx) => {
+        const order = await this.orders.findByIdWithin(orderId, tx);
+        if (!order || order.status !== 'PENDING_PAYMENT') {
+          return false;
+        }
+        order.cancel();
         await this.inventory.releaseReservation(orderId, tx);
         await this.orders.setStatus(orderId, order.status, tx);
+        return true;
       });
-      cancelled += 1;
+      if (expired) {
+        cancelled += 1;
+      }
     }
     if (cancelled > 0) {
       this.logger.log(`Cancelled ${cancelled} expired unpaid order(s)`);

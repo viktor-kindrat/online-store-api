@@ -22,15 +22,15 @@ export class TypeOrmPaymentRepository implements PaymentRepository {
     private readonly attempts: Repository<PaymentAttemptOrmEntity>,
   ) {}
 
-  async findByOrderId(orderId: string): Promise<Payment | null> {
-    const row = await this.payments.findOne({ where: { orderId } });
-    if (!row) {
-      return null;
-    }
-    const attemptRows = await this.attempts.find({
-      where: { paymentId: row.id },
-    });
-    return toPaymentDomain(row, attemptRows);
+  findByOrderId(orderId: string): Promise<Payment | null> {
+    return this.loadByOrderId(this.payments.manager, orderId);
+  }
+
+  findByOrderIdWithin(
+    orderId: string,
+    tx: TransactionContext,
+  ): Promise<Payment | null> {
+    return this.loadByOrderId(entityManagerOf(tx), orderId);
   }
 
   async findByProviderReference(reference: string): Promise<Payment | null> {
@@ -62,9 +62,22 @@ export class TypeOrmPaymentRepository implements PaymentRepository {
     await this.persist(entityManagerOf(tx), payment);
   }
 
+  private async loadByOrderId(
+    manager: EntityManager,
+    orderId: string,
+  ): Promise<Payment | null> {
+    const row = await manager.findOne(PaymentOrmEntity, { where: { orderId } });
+    if (!row) {
+      return null;
+    }
+    const attemptRows = await manager.find(PaymentAttemptOrmEntity, {
+      where: { paymentId: row.id },
+    });
+    return toPaymentDomain(row, attemptRows);
+  }
+
   private async persist(manager: EntityManager, payment: Payment): Promise<void> {
     await manager.save(toPaymentOrm(payment));
-    await manager.delete(PaymentAttemptOrmEntity, { paymentId: payment.id });
     if (payment.attempts.length > 0) {
       await manager.save(
         payment.attempts.map((attempt) =>

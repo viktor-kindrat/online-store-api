@@ -24,7 +24,10 @@ function setup(order: OrderPaymentView | null, payment: Payment | null) {
     cancel: vi.fn<OrdersPort['cancel']>().mockResolvedValue(undefined),
   };
   const payments = {
-    findByOrderId: vi.fn<PaymentRepository['findByOrderId']>().mockResolvedValue(payment),
+    findByOrderId: vi.fn<PaymentRepository['findByOrderId']>(),
+    findByOrderIdWithin: vi
+      .fn<PaymentRepository['findByOrderIdWithin']>()
+      .mockResolvedValue(payment),
     findByProviderReference: vi.fn<PaymentRepository['findByProviderReference']>(),
     save: vi.fn<PaymentRepository['save']>(),
     saveWithin: vi.fn<PaymentRepository['saveWithin']>().mockResolvedValue(undefined),
@@ -36,9 +39,16 @@ function setup(order: OrderPaymentView | null, payment: Payment | null) {
     refund: vi.fn<PaymentProvider['refund']>().mockResolvedValue(undefined),
   };
   const factory: PaymentProviderFactory = { create: () => provider };
-  const transactions: TransactionManager = { run: (work) => work(TX) };
+  const commits = { count: 0 };
+  const transactions: TransactionManager = {
+    run: async (work) => {
+      const result = await work(TX);
+      commits.count += 1;
+      return result;
+    },
+  };
   const useCase = new CancelOrderUseCase(orders, payments, factory, transactions);
-  return { useCase, orders, payments, provider };
+  return { useCase, orders, payments, provider, commits };
 }
 
 function orderView(overrides: Partial<OrderPaymentView> = {}): OrderPaymentView {
@@ -92,16 +102,21 @@ describe('CancelOrderUseCase', () => {
     expect(payment.status).toBe('REFUNDED');
     expect(payments.saveWithin).toHaveBeenCalledWith(payment, TX);
     expect(orders.cancel).toHaveBeenCalledWith('order-1', TX);
+    expect(payments.findByOrderIdWithin).toHaveBeenCalledWith('order-1', TX);
     expect(result.refundedMinor).toBe(15000);
   });
 
-  it('keeps the order intact when the refund is declined', async () => {
+  it('rolls the cancellation back when the refund is declined', async () => {
     const payment = capturedPayment();
-    const { useCase, orders, provider } = setup(orderView({ status: 'PAID' }), payment);
+    const { useCase, payments, provider, commits } = setup(
+      orderView({ status: 'PAID' }),
+      payment,
+    );
     provider.refund.mockRejectedValue(new PaymentRefundFailedError());
 
     await expect(useCase.execute(command)).rejects.toThrow(PaymentRefundFailedError);
-    expect(orders.cancel).not.toHaveBeenCalled();
+    expect(commits.count).toBe(0);
+    expect(payments.saveWithin).not.toHaveBeenCalled();
     expect(payment.status).toBe('SUCCEEDED');
   });
 

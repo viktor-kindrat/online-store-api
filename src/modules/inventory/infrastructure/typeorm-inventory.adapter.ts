@@ -32,7 +32,10 @@ export class TypeOrmInventoryAdapter implements InventoryPort {
     const expiresAt = new Date(
       Date.now() + RESERVATION_TTL_MINUTES * MILLISECONDS_PER_MINUTE,
     );
-    for (const item of items) {
+    const itemsInLockOrder = [...items].sort((left, right) =>
+      left.productId.localeCompare(right.productId),
+    );
+    for (const item of itemsInLockOrder) {
       const result = await manager
         .createQueryBuilder()
         .update(StockBalanceOrmEntity)

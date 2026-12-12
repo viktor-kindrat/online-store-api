@@ -41,28 +41,25 @@ export class CancelOrderUseCase {
     if (!order.cancellable) {
       throw new OrderNotCancellableError();
     }
-    const payment = await this.payments.findByOrderId(order.id);
-    const refunded = payment?.isCaptured() ? await this.refund(payment) : null;
-    await this.transactions.run(async (tx) => {
+    const refundedMinor = await this.transactions.run(async (tx) => {
       await this.orders.cancel(order.id, tx);
-      if (refunded) {
-        await this.payments.saveWithin(refunded, tx);
+      const payment = await this.payments.findByOrderIdWithin(order.id, tx);
+      if (!payment?.isCaptured()) {
+        return 0;
       }
+      await this.refund(payment);
+      await this.payments.saveWithin(payment, tx);
+      return payment.amountMinor;
     });
-    return {
-      orderId: order.id,
-      status: 'CANCELLED',
-      refundedMinor: refunded?.amountMinor ?? 0,
-    };
+    return { orderId: order.id, status: 'CANCELLED', refundedMinor };
   }
 
-  private async refund(payment: Payment): Promise<Payment> {
+  private async refund(payment: Payment): Promise<void> {
     const provider = this.providerFactory.create(payment.provider);
     await provider.refund({
       providerReference: payment.capturedReference(),
       amountMinor: payment.amountMinor,
     });
     payment.markRefunded();
-    return payment;
   }
 }

@@ -11,8 +11,10 @@ export interface OrderPaymentView {
   cancellable: boolean;
 }
 
+export type MarkPaidOutcome = 'PAID' | 'ALREADY_PAID' | 'CANCELLED';
+
 export interface OrdersPort {
   getForPayment(orderId: string): Promise<OrderPaymentView | null>;
-  markPaid(orderId: string, tx: TransactionContext): Promise<void>;
+  markPaid(orderId: string, tx: TransactionContext): Promise<MarkPaidOutcome>;
   cancel(orderId: string, tx: TransactionContext): Promise<void>;
 }

@@ -38,7 +38,10 @@ export class TypeOrmOrderRepository implements OrderRepository {
 
   async findByIdWithin(id: string, tx: TransactionContext): Promise<Order | null> {
     const manager = entityManagerOf(tx);
-    const row = await manager.findOne(OrderOrmEntity, { where: { id } });
+    const row = await manager.findOne(OrderOrmEntity, {
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
     if (!row) {
       return null;
     }
