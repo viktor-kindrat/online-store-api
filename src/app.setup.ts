@@ -10,9 +10,12 @@ import { randomUUID } from 'node:crypto';
 
 const DEFAULT_BODY_LIMIT = '256kb';
 const REQUEST_ID_HEADER = 'x-request-id';
+const TRUSTED_PROXY_SUBNETS = 'loopback, linklocal, uniquelocal';
 
 export function configureApp(app: INestApplication): void {
   const bodyLimit = process.env.BODY_LIMIT ?? DEFAULT_BODY_LIMIT;
+  const server = app.getHttpAdapter().getInstance() as express.Express;
+  server.set('trust proxy', TRUSTED_PROXY_SUBNETS);
   app.use(cookieParser());
   app.enableCors({
     origin: (process.env.CORS_ORIGIN ?? 'http://localhost:3000')
