@@ -154,6 +154,8 @@ Push у `main` запускає GitHub Actions (`.github/workflows/deploy.yml`):
 2. **build-and-push** — образ у GHCR. Усі actions закріплені за SHA комітів.
 3. **deploy** — SSM-документ `mh-deploy` на EC2 стягує образ і перезапускає сервіс.
 
+До AWS workflow входить через OIDC без статичних ключів. Він бере роль `mh-github-deploy`, якій довіряють лише запуски з гілки `main` цього репозиторію та `online-store-web`. Роль може тільки запустити `mh-deploy` на одному інстансі й прочитати результат.
+
 На сервері працюють docker compose з Caddy (TLS), PostgreSQL і Redis. Секрети зберігаються в AWS Secrets Manager. EBS щодня знімається політикою DLM.
 
 ## Відхилення від ТЗ
