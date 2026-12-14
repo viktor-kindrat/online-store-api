@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CartModule } from '../cart/cart.module.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
+import { IdentityModule } from '../identity/identity.module.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { PromotionsModule } from '../promotions/promotions.module.js';
 import { IdempotencyModule } from '../../shared/idempotency/idempotency.module.js';
 import { ORDER_NUMBER_GENERATOR } from './application/ports/order-number.generator.port.js';
@@ -10,6 +12,7 @@ import { DELIVERY_METHOD_REPOSITORY } from './application/ports/delivery-method.
 import { ORDER_REPOSITORY } from './application/ports/order.repository.port.js';
 import { DeliveryFeeResolver } from './application/services/delivery-fee.resolver.js';
 import { OrdersPaymentFacade } from './application/services/orders-payment.facade.js';
+import { OrderStatusNotificationService } from './application/services/order-status-notification.service.js';
 import { ChangeOrderStatusUseCase } from './application/use-cases/change-order-status.use-case.js';
 import { ExpireReservationsUseCase } from './application/use-cases/expire-reservations.use-case.js';
 import { GetOrderUseCase } from './application/use-cases/get-order.use-case.js';
@@ -45,6 +48,8 @@ import { OrdersController } from './presentation/http/orders.controller.js';
     InventoryModule,
     PromotionsModule,
     IdempotencyModule,
+    IdentityModule,
+    NotificationsModule,
   ],
   controllers: [
     OrdersController,
@@ -63,6 +68,7 @@ import { OrdersController } from './presentation/http/orders.controller.js';
     ExpireReservationsUseCase,
     ReservationExpiryScheduler,
     OrdersPaymentFacade,
+    OrderStatusNotificationService,
     DeliveryFeeResolver,
     ListDeliveryMethodsUseCase,
     UpdateDeliveryMethodUseCase,

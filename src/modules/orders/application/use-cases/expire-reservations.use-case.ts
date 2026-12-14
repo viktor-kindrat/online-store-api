@@ -11,6 +11,7 @@ import {
   TRANSACTION_MANAGER,
   type TransactionManager,
 } from '../../../../shared/application/transaction.js';
+import { OrderStatusNotificationService } from '../services/order-status-notification.service.js';
 import {
   ORDER_REPOSITORY,
   type OrderRepository,
@@ -26,6 +27,7 @@ export class ExpireReservationsUseCase {
     @Inject(PROMOTIONS_PORT) private readonly promotions: PromotionsPort,
     @Inject(TRANSACTION_MANAGER)
     private readonly transactions: TransactionManager,
+    private readonly notifications: OrderStatusNotificationService,
   ) {}
 
   async execute(): Promise<number> {
@@ -37,16 +39,17 @@ export class ExpireReservationsUseCase {
       const expired = await this.transactions.run(async (tx) => {
         const order = await this.orders.findByIdWithin(orderId, tx);
         if (!order || order.status !== 'PENDING_PAYMENT') {
-          return false;
+          return null;
         }
         order.cancel();
         await this.inventory.releaseReservation(orderId, tx);
         await this.promotions.releaseRedemption(orderId, tx);
         await this.orders.setStatus(orderId, order.status, tx);
-        return true;
+        return order;
       });
       if (expired) {
         cancelled += 1;
+        await this.notifications.notifyCustomer(expired);
       }
     }
     if (cancelled > 0) {

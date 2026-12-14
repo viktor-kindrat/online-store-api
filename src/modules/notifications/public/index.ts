@@ -8,3 +8,11 @@ export {
   type OrderPaidNotice,
   type OrderPaidNotifier,
 } from './order-paid-notifier.port.js';
+export {
+  ORDER_STATUS_NOTIFIER,
+  NOTIFIABLE_ORDER_STATUSES,
+  isNotifiableOrderStatus,
+  type NotifiableOrderStatus,
+  type OrderStatusNotice,
+  type OrderStatusNotifier,
+} from './order-status-notifier.port.js';
