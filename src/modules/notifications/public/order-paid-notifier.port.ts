@@ -1,16 +1,11 @@
-export const ORDER_PAID_NOTIFIER = 'ORDER_PAID_NOTIFIER';
+import type { OrderEmailLine } from './order-email-line.js';
 
-export interface OrderPaidLine {
-  name: string;
-  quantity: number;
-  unitPriceMinor: number;
-  lineTotalMinor: number;
-}
+export const ORDER_PAID_NOTIFIER = 'ORDER_PAID_NOTIFIER';
 
 export interface OrderPaidNotice {
   email: string;
   orderNumber: string;
-  lines: readonly OrderPaidLine[];
+  lines: readonly OrderEmailLine[];
   subtotalMinor: number;
   discountMinor: number;
   deliveryFeeMinor: number;

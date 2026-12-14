@@ -1,10 +1,14 @@
+import type { OrderEmailLine } from '../../public/order-email-line.js';
 import type { NotifiableOrderStatus } from '../../public/order-status-notifier.port.js';
 import type { BrandedEmailContent } from '../templates/email-block.js';
+import { formatHryvnias, orderItemsBlock } from './order-lines.content.js';
 
 export interface OrderStatusContentValues {
   orderNumber: string;
   status: NotifiableOrderStatus;
   ordersUrl: string;
+  lines: readonly OrderEmailLine[];
+  totalMinor: number;
   refund: string | null;
 }
 
@@ -79,11 +83,16 @@ export function orderStatusContent(
     greeting: 'Вітаємо!',
     blocks: [
       { kind: 'paragraph', text: copy.paragraph },
+      orderItemsBlock(values.lines),
       {
         kind: 'details',
         rows: [
           { label: 'Замовлення', value: values.orderNumber },
           { label: 'Статус', value: copy.label },
+          {
+            label: 'Сума замовлення',
+            value: formatHryvnias(values.totalMinor),
+          },
           ...refundRows,
         ],
       },

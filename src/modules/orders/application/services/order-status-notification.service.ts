@@ -34,6 +34,13 @@ export class OrderStatusNotificationService {
         email: customer.email,
         orderNumber: order.number.toString(),
         status,
+        lines: order.items.map((item) => ({
+          name: item.productName,
+          quantity: item.quantity,
+          unitPriceMinor: item.unitPriceMinor,
+          lineTotalMinor: item.lineTotalMinor,
+        })),
+        totalMinor: order.totalMinor,
       });
     } catch (error) {
       this.logger.error(

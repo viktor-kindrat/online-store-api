@@ -77,14 +77,19 @@ export class CancelOrderUseCase {
     refundedMinor: number,
   ): Promise<void> {
     try {
-      const customer = await this.users.findContact(order.customerId);
-      if (!customer) {
+      const [customer, receipt] = await Promise.all([
+        this.users.findContact(order.customerId),
+        this.orders.getReceipt(order.id),
+      ]);
+      if (!customer || !receipt) {
         return;
       }
       await this.notifier.sendOrderStatus({
         email: customer.email,
         orderNumber: order.number,
         status: 'CANCELLED',
+        lines: receipt.lines,
+        totalMinor: receipt.totalMinor,
         refundedMinor,
       });
     } catch (error) {

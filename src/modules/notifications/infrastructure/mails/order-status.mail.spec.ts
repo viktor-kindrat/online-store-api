@@ -11,12 +11,24 @@ const config = new ConfigService<Env, true>({
 });
 const links = new StoreLinks(config);
 const mail = new OrderStatusMail(new BrandedEmailLayout(links), links);
+const ORDER = {
+  lines: [
+    {
+      name: 'Вовняний шарф',
+      quantity: 2,
+      unitPriceMinor: 41900,
+      lineTotalMinor: 83800,
+    },
+  ],
+  totalMinor: 83800,
+};
 
 describe('OrderStatusMail', () => {
   it.each(NOTIFIABLE_ORDER_STATUSES)(
     'renders a %s email with the order number and a link to orders',
     (status) => {
       const content = mail.render({
+        ...ORDER,
         email: 'buyer@example.com',
         orderNumber: 'MH-000042',
         status,
@@ -30,6 +42,7 @@ describe('OrderStatusMail', () => {
 
   it('tells the customer a shipped order is on its way', () => {
     const content = mail.render({
+      ...ORDER,
       email: 'b@example.com',
       orderNumber: 'MH-000042',
       status: 'SHIPPED',
@@ -40,6 +53,7 @@ describe('OrderStatusMail', () => {
 
   it('tells the customer how much is refunded for a cancelled paid order', () => {
     const content = mail.render({
+      ...ORDER,
       email: 'b@example.com',
       orderNumber: 'MH-000042',
       status: 'CANCELLED',
@@ -52,6 +66,7 @@ describe('OrderStatusMail', () => {
 
   it('says nothing was charged for a cancelled unpaid order', () => {
     const content = mail.render({
+      ...ORDER,
       email: 'b@example.com',
       orderNumber: 'MH-000042',
       status: 'CANCELLED',
@@ -60,4 +75,21 @@ describe('OrderStatusMail', () => {
     expect(content.text).toContain('оплата за нього не списувалась');
     expect(content.text).not.toContain('Повернення');
   });
+
+  it.each(NOTIFIABLE_ORDER_STATUSES)(
+    'lists the ordered items and the order total in a %s email',
+    (status) => {
+      const content = mail.render({
+        ...ORDER,
+        email: 'b@example.com',
+        orderNumber: 'MH-000042',
+        status,
+      });
+
+      expect(content.text).toMatch(
+        /Вовняний шарф \(2 × 419,00\s₴\) — 838,00\s₴/u,
+      );
+      expect(content.text).toMatch(/Сума замовлення: 838,00\s₴/u);
+    },
+  );
 });

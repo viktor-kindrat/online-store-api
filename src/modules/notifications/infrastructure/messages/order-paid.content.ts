@@ -1,23 +1,15 @@
-import type { OrderPaidLine } from '../../public/order-paid-notifier.port.js';
+import type { OrderEmailLine } from '../../public/order-email-line.js';
 import type { BrandedEmailContent } from '../templates/email-block.js';
+import { formatHryvnias, orderItemsBlock } from './order-lines.content.js';
 
 export interface OrderPaidContentValues {
   orderNumber: string;
   ordersUrl: string;
-  lines: readonly OrderPaidLine[];
+  lines: readonly OrderEmailLine[];
   subtotalMinor: number;
   discountMinor: number;
   deliveryFeeMinor: number;
   totalMinor: number;
-}
-
-const HRYVNIA = new Intl.NumberFormat('uk-UA', {
-  style: 'currency',
-  currency: 'UAH',
-});
-
-export function formatHryvnias(amountMinor: number): string {
-  return HRYVNIA.format(amountMinor / 100);
 }
 
 function summaryRows(values: OrderPaidContentValues) {
@@ -54,14 +46,7 @@ export function orderPaidContent(
         kind: 'paragraph',
         text: 'Оплату отримано, і ми вже готуємо ваше замовлення до відправлення. Повідомимо, щойно воно вирушить.',
       },
-      {
-        kind: 'items',
-        rows: values.lines.map((line) => ({
-          name: line.name,
-          meta: `${line.quantity} × ${formatHryvnias(line.unitPriceMinor)}`,
-          value: formatHryvnias(line.lineTotalMinor),
-        })),
-      },
+      orderItemsBlock(values.lines),
       { kind: 'details', rows: summaryRows(values) },
       { kind: 'button', label: 'Мої замовлення', url: values.ordersUrl },
     ],

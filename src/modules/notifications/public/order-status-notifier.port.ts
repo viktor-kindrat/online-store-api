@@ -1,3 +1,5 @@
+import type { OrderEmailLine } from './order-email-line.js';
+
 export const ORDER_STATUS_NOTIFIER = 'ORDER_STATUS_NOTIFIER';
 
 export const NOTIFIABLE_ORDER_STATUSES = [
@@ -13,6 +15,8 @@ export interface OrderStatusNotice {
   email: string;
   orderNumber: string;
   status: NotifiableOrderStatus;
+  lines: readonly OrderEmailLine[];
+  totalMinor: number;
   refundedMinor?: number;
 }
 

@@ -27,7 +27,23 @@ function setup(order: OrderPaymentView | null, payment: Payment | null) {
     getForPayment: vi
       .fn<OrdersPort['getForPayment']>()
       .mockResolvedValue(order),
-    getReceipt: vi.fn<OrdersPort['getReceipt']>(),
+    getReceipt: vi.fn<OrdersPort['getReceipt']>().mockResolvedValue({
+      id: 'order-1',
+      number: 'MH-000001',
+      customerId: 'customer-1',
+      lines: [
+        {
+          name: 'Шарф',
+          quantity: 1,
+          unitPriceMinor: 15000,
+          lineTotalMinor: 15000,
+        },
+      ],
+      subtotalMinor: 15000,
+      discountMinor: 0,
+      deliveryFeeMinor: 0,
+      totalMinor: 15000,
+    }),
     markPaid: vi.fn<OrdersPort['markPaid']>(),
     cancel: vi.fn<OrdersPort['cancel']>().mockResolvedValue(undefined),
   };
@@ -189,6 +205,15 @@ describe('CancelOrderUseCase', () => {
       email: 'buyer@example.com',
       orderNumber: 'MH-000001',
       status: 'CANCELLED',
+      lines: [
+        {
+          name: 'Шарф',
+          quantity: 1,
+          unitPriceMinor: 15000,
+          lineTotalMinor: 15000,
+        },
+      ],
+      totalMinor: 15000,
       refundedMinor: 15000,
     });
   });

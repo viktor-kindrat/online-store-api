@@ -50,6 +50,15 @@ describe('OrderStatusNotificationService', () => {
       email: 'buyer@example.com',
       orderNumber: order.number.toString(),
       status: 'CANCELLED',
+      lines: [
+        {
+          name: 'Product',
+          quantity: 1,
+          unitPriceMinor: 10000,
+          lineTotalMinor: 10000,
+        },
+      ],
+      totalMinor: 10000,
     });
   });
 

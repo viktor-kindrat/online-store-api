@@ -5,7 +5,6 @@ export {
 } from './email-verification-notifier.port.js';
 export {
   ORDER_PAID_NOTIFIER,
-  type OrderPaidLine,
   type OrderPaidNotice,
   type OrderPaidNotifier,
 } from './order-paid-notifier.port.js';
@@ -17,3 +16,4 @@ export {
   type OrderStatusNotice,
   type OrderStatusNotifier,
 } from './order-status-notifier.port.js';
+export { type OrderEmailLine } from './order-email-line.js';
