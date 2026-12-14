@@ -246,4 +246,52 @@ describe('CancelOrderUseCase', () => {
       PaymentTargetNotFoundError,
     );
   });
+
+  describe('as an admin', () => {
+    it("refunds and cancels any customer's paid order", async () => {
+      const payment = capturedPayment();
+      const { useCase, orders, provider, notifier } = setup(
+        orderView({ status: 'PAID', customerId: 'someone-else' }),
+        payment,
+      );
+
+      const result = await useCase.executeAsAdmin('order-1');
+
+      expect(provider.refund).toHaveBeenCalledWith({
+        providerReference: 'ref-ok',
+        amountMinor: 15000,
+      });
+      expect(payment.status).toBe('REFUNDED');
+      expect(orders.cancel).toHaveBeenCalledWith('order-1', TX);
+      expect(notifier.sendOrderStatus).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'CANCELLED', refundedMinor: 15000 }),
+      );
+      expect(result).toEqual({
+        orderId: 'order-1',
+        status: 'CANCELLED',
+        refundedMinor: 15000,
+      });
+    });
+
+    it('rejects cancelling a shipped order', async () => {
+      const { useCase, orders, provider } = setup(
+        orderView({ status: 'SHIPPED', cancellable: false }),
+        capturedPayment(),
+      );
+
+      await expect(useCase.executeAsAdmin('order-1')).rejects.toThrow(
+        OrderNotCancellableError,
+      );
+      expect(provider.refund).not.toHaveBeenCalled();
+      expect(orders.cancel).not.toHaveBeenCalled();
+    });
+
+    it('reports a missing order', async () => {
+      const { useCase } = setup(null, null);
+
+      await expect(useCase.executeAsAdmin('order-1')).rejects.toThrow(
+        PaymentTargetNotFoundError,
+      );
+    });
+  });
 });

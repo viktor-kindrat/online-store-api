@@ -55,6 +55,20 @@ export class CancelOrderUseCase {
     if (!order || order.customerId !== command.customerId) {
       throw new PaymentTargetNotFoundError();
     }
+    return this.cancel(order);
+  }
+
+  async executeAsAdmin(orderId: string): Promise<OrderCancellationView> {
+    const order = await this.orders.getForPayment(orderId);
+    if (!order) {
+      throw new PaymentTargetNotFoundError();
+    }
+    return this.cancel(order);
+  }
+
+  private async cancel(
+    order: OrderPaymentView,
+  ): Promise<OrderCancellationView> {
     if (!order.cancellable) {
       throw new OrderNotCancellableError();
     }

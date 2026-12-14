@@ -22,6 +22,7 @@ import { PaymentAttemptOrmEntity } from './infrastructure/persistence/payment-at
 import { PaymentOrmEntity } from './infrastructure/persistence/payment.orm-entity.js';
 import { TypeOrmPaymentRepository } from './infrastructure/persistence/typeorm-payment.repository.js';
 import { DefaultPaymentProviderFactory } from './infrastructure/providers/default-payment-provider.factory.js';
+import { AdminOrderCancellationController } from './presentation/http/admin-order-cancellation.controller.js';
 import { OrderCancellationController } from './presentation/http/order-cancellation.controller.js';
 import { PaymentsController } from './presentation/http/payments.controller.js';
 import { PaymentWebhookController } from './presentation/http/webhook.controller.js';
@@ -39,6 +40,7 @@ import { PaymentWebhookController } from './presentation/http/webhook.controller
     PaymentsController,
     PaymentWebhookController,
     OrderCancellationController,
+    AdminOrderCancellationController,
   ],
   providers: [
     InitiatePaymentUseCase,

@@ -261,6 +261,59 @@ describe('Order cancellation (e2e)', () => {
       .expect(409);
   });
 
+  it('lets an admin cancel a paid order with a refund', async () => {
+    const orderId = await placeOrder(2);
+    await pay(orderId);
+    const paid = await balance();
+
+    const response = await request(server())
+      .post(`/api/v1/admin/orders/${orderId}/cancellation`)
+      .set('Authorization', auth(adminToken))
+      .expect(200);
+
+    expect(response.body).toEqual({
+      orderId,
+      status: 'CANCELLED',
+      refundedMinor: 20000,
+    });
+    expect(await paymentStatus(orderId)).toBe('REFUNDED');
+    expect(await balance()).toMatchObject({
+      onHand: (paid?.onHand ?? 0) + 2,
+      reserved: 0,
+    });
+  });
+
+  it('lets an admin cancel an order that is being processed', async () => {
+    const orderId = await placeOrder(1);
+    await pay(orderId);
+    await request(server())
+      .patch(`/api/v1/admin/orders/${orderId}/status`)
+      .set('Authorization', auth(adminToken))
+      .send({ status: 'PROCESSING' })
+      .expect(200);
+
+    await request(server())
+      .post(`/api/v1/admin/orders/${orderId}/cancellation`)
+      .set('Authorization', auth(adminToken))
+      .expect(200);
+
+    expect(await paymentStatus(orderId)).toBe('REFUNDED');
+  });
+
+  it('keeps the admin cancellation away from customers', async () => {
+    const orderId = await placeOrder(1);
+
+    await request(server())
+      .post(`/api/v1/admin/orders/${orderId}/cancellation`)
+      .set('Authorization', auth(customerToken))
+      .expect(403);
+
+    await request(server())
+      .post(`/api/v1/orders/${orderId}/cancellation`)
+      .set('Authorization', auth(customerToken))
+      .expect(200);
+  });
+
   it('refunds a payment that is confirmed after the order was cancelled', async () => {
     const orderId = await placeOrder(1);
     const payment = await request(server())
