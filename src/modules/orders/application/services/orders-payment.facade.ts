@@ -12,6 +12,7 @@ import { OrderNotFoundError } from '../../domain/errors/order-not-found.error.js
 import type {
   MarkPaidOutcome,
   OrderPaymentView,
+  OrderReceiptView,
   OrdersPort,
 } from '../../public/orders.port.js';
 import {
@@ -37,6 +38,27 @@ export class OrdersPaymentFacade implements OrdersPort {
           amountMinor: order.totalMinor,
           status: order.status,
           cancellable: order.canBeCancelled(),
+        }
+      : null;
+  }
+
+  async getReceipt(orderId: string): Promise<OrderReceiptView | null> {
+    const order = await this.orders.findById(orderId);
+    return order
+      ? {
+          id: order.id,
+          number: order.number.toString(),
+          customerId: order.customerId,
+          lines: order.items.map((item) => ({
+            name: item.productName,
+            quantity: item.quantity,
+            unitPriceMinor: item.unitPriceMinor,
+            lineTotalMinor: item.lineTotalMinor,
+          })),
+          subtotalMinor: order.subtotalMinor,
+          discountMinor: order.discountMinor,
+          deliveryFeeMinor: order.deliveryFeeMinor,
+          totalMinor: order.totalMinor,
         }
       : null;
   }

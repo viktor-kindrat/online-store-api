@@ -27,6 +27,7 @@ function setup(order: OrderPaymentView | null, payment: Payment | null) {
     getForPayment: vi
       .fn<OrdersPort['getForPayment']>()
       .mockResolvedValue(order),
+    getReceipt: vi.fn<OrdersPort['getReceipt']>(),
     markPaid: vi.fn<OrdersPort['markPaid']>(),
     cancel: vi.fn<OrdersPort['cancel']>().mockResolvedValue(undefined),
   };

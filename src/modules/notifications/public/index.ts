@@ -5,6 +5,7 @@ export {
 } from './email-verification-notifier.port.js';
 export {
   ORDER_PAID_NOTIFIER,
+  type OrderPaidLine,
   type OrderPaidNotice,
   type OrderPaidNotifier,
 } from './order-paid-notifier.port.js';

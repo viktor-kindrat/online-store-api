@@ -19,6 +19,10 @@ const CODE_STYLE = `display:inline-block;padding:16px 18px 16px 28px;border:1px 
 const BUTTON_STYLE = `display:inline-block;padding:14px 28px;border-radius:10px;background:${BRAND.colors.accent};font-family:${BRAND.fonts.body};font-size:15px;line-height:20px;font-weight:600;color:${BRAND.colors.accentForeground};text-decoration:none;`;
 const NOTE_STYLE = `margin:0 0 16px;font-family:${BRAND.fonts.body};font-size:13px;line-height:20px;color:${BRAND.colors.muted};`;
 const DETAIL_LABEL_STYLE = `padding:8px 0;font-family:${BRAND.fonts.body};font-size:14px;color:${BRAND.colors.muted};border-bottom:1px solid ${BRAND.colors.border};`;
+const ITEM_NAME_STYLE = `margin:0;font-family:${BRAND.fonts.body};font-size:14px;line-height:20px;font-weight:600;color:${BRAND.colors.foreground};`;
+const ITEM_META_STYLE = `margin:2px 0 0;font-family:${BRAND.fonts.body};font-size:13px;line-height:18px;color:${BRAND.colors.muted};`;
+const ITEM_CELL_STYLE = `padding:12px 0;border-bottom:1px solid ${BRAND.colors.border};vertical-align:top;`;
+const ITEM_VALUE_STYLE = `padding:12px 0 12px 16px;border-bottom:1px solid ${BRAND.colors.border};vertical-align:top;font-family:${BRAND.fonts.body};font-size:14px;line-height:20px;font-weight:600;color:${BRAND.colors.foreground};text-align:right;white-space:nowrap;`;
 const DETAIL_VALUE_STYLE = `padding:8px 0;font-family:${BRAND.fonts.body};font-size:14px;font-weight:600;color:${BRAND.colors.foreground};text-align:right;border-bottom:1px solid ${BRAND.colors.border};`;
 
 const RENDERERS: BlockRenderers = {
@@ -70,6 +74,31 @@ const RENDERERS: BlockRenderers = {
       </table>`,
     text: (block) =>
       block.rows.map((row) => `${row.label}: ${row.value}`).join('\n'),
+  },
+  items: {
+    html: (block) =>
+      html`<table
+        role="presentation"
+        width="100%"
+        cellpadding="0"
+        cellspacing="0"
+        style="margin:0 0 8px;border-collapse:collapse;"
+      >
+        ${block.rows.map(
+          (row) =>
+            html`<tr>
+              <td style="${ITEM_CELL_STYLE}">
+                <p style="${ITEM_NAME_STYLE}">${row.name}</p>
+                <p style="${ITEM_META_STYLE}">${row.meta}</p>
+              </td>
+              <td style="${ITEM_VALUE_STYLE}">${row.value}</td>
+            </tr>`,
+        )}
+      </table>`,
+    text: (block) =>
+      block.rows
+        .map((row) => `${row.name} (${row.meta}) — ${row.value}`)
+        .join('\n'),
   },
 };
 

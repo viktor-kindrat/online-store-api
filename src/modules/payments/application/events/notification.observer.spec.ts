@@ -5,13 +5,22 @@ import type { OrdersPort } from '../../../orders/public/index.js';
 import { NotificationObserver } from './notification.observer.js';
 
 function setup(customerEmail: string | null) {
-  const getForPayment = vi.fn<OrdersPort['getForPayment']>().mockResolvedValue({
+  const getReceipt = vi.fn<OrdersPort['getReceipt']>().mockResolvedValue({
     id: 'order-1',
     number: 'MH-000042',
     customerId: 'customer-1',
-    amountMinor: 250000,
-    status: 'PAID',
-    cancellable: true,
+    lines: [
+      {
+        name: 'Шарф',
+        quantity: 2,
+        unitPriceMinor: 125000,
+        lineTotalMinor: 250000,
+      },
+    ],
+    subtotalMinor: 250000,
+    discountMinor: 0,
+    deliveryFeeMinor: 0,
+    totalMinor: 250000,
   });
   const findContact = vi.fn<UserDirectory['findContact']>().mockResolvedValue(
     customerEmail
@@ -23,9 +32,11 @@ function setup(customerEmail: string | null) {
         }
       : null,
   );
-  const sendOrderPaid = vi.fn<OrderPaidNotifier['sendOrderPaid']>().mockResolvedValue();
+  const sendOrderPaid = vi
+    .fn<OrderPaidNotifier['sendOrderPaid']>()
+    .mockResolvedValue();
   const observer = new NotificationObserver(
-    { getForPayment } as unknown as OrdersPort,
+    { getReceipt } as unknown as OrdersPort,
     { findContact } as unknown as UserDirectory,
     { sendOrderPaid },
   );
@@ -41,6 +52,17 @@ describe('NotificationObserver', () => {
     expect(sendOrderPaid).toHaveBeenCalledWith({
       email: 'buyer@example.com',
       orderNumber: 'MH-000042',
+      lines: [
+        {
+          name: 'Шарф',
+          quantity: 2,
+          unitPriceMinor: 125000,
+          lineTotalMinor: 250000,
+        },
+      ],
+      subtotalMinor: 250000,
+      discountMinor: 0,
+      deliveryFeeMinor: 0,
       totalMinor: 250000,
     });
   });

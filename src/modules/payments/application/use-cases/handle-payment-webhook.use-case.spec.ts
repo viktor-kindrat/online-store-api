@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { InventoryPort } from '../../../inventory/public/inventory.port.js';
-import type { MarkPaidOutcome, OrdersPort } from '../../../orders/public/index.js';
+import type {
+  MarkPaidOutcome,
+  OrdersPort,
+} from '../../../orders/public/index.js';
 import type {
   TransactionContext,
   TransactionManager,
@@ -23,14 +26,22 @@ function setup(
   markPaidOutcome: MarkPaidOutcome = 'PAID',
   event: PaymentEvent = { providerReference: REFERENCE, outcome: 'SUCCEEDED' },
 ) {
-  const markPaid = vi.fn<OrdersPort['markPaid']>().mockResolvedValue(markPaidOutcome);
+  const markPaid = vi
+    .fn<OrdersPort['markPaid']>()
+    .mockResolvedValue(markPaidOutcome);
   const commitReservation = vi
     .fn<InventoryPort['commitReservation']>()
     .mockResolvedValue(undefined);
   const save = vi.fn<PaymentRepository['save']>().mockResolvedValue(undefined);
-  const saveWithin = vi.fn<PaymentRepository['saveWithin']>().mockResolvedValue(undefined);
-  const publish = vi.fn<OrderPaidPublisher['publish']>().mockResolvedValue(undefined);
-  const refund = vi.fn<PaymentProvider['refund']>().mockResolvedValue(undefined);
+  const saveWithin = vi
+    .fn<PaymentRepository['saveWithin']>()
+    .mockResolvedValue(undefined);
+  const publish = vi
+    .fn<OrderPaidPublisher['publish']>()
+    .mockResolvedValue(undefined);
+  const refund = vi
+    .fn<PaymentProvider['refund']>()
+    .mockResolvedValue(undefined);
 
   const provider: PaymentProvider = {
     name: 'any',
@@ -56,6 +67,7 @@ function setup(
     },
     {
       getForPayment: vi.fn<OrdersPort['getForPayment']>(),
+      getReceipt: vi.fn<OrdersPort['getReceipt']>(),
       markPaid,
       cancel: vi.fn<OrdersPort['cancel']>(),
     },
@@ -63,7 +75,15 @@ function setup(
     transactions,
     { publish } as unknown as OrderPaidPublisher,
   );
-  return { useCase, markPaid, commitReservation, save, saveWithin, publish, refund };
+  return {
+    useCase,
+    markPaid,
+    commitReservation,
+    save,
+    saveWithin,
+    publish,
+    refund,
+  };
 }
 
 function wayForPayPayment(): Payment {
@@ -87,7 +107,8 @@ describe('HandlePaymentWebhookUseCase', () => {
 
   it('settles the order when the path provider matches the payment provider', async () => {
     const payment = wayForPayPayment();
-    const { useCase, markPaid, commitReservation, saveWithin, publish } = setup(payment);
+    const { useCase, markPaid, commitReservation, saveWithin, publish } =
+      setup(payment);
 
     await useCase.execute({ providerName: 'wayforpay', payload: {} });
 
@@ -95,7 +116,10 @@ describe('HandlePaymentWebhookUseCase', () => {
     expect(markPaid).toHaveBeenCalledWith('order-1', TX);
     expect(saveWithin).toHaveBeenCalledWith(payment, TX);
     expect(commitReservation).toHaveBeenCalledWith('order-1', TX);
-    expect(publish).toHaveBeenCalledWith({ orderId: 'order-1', amountMinor: 1000 });
+    expect(publish).toHaveBeenCalledWith({
+      orderId: 'order-1',
+      amountMinor: 1000,
+    });
   });
 
   it('fails the payment instead of paying the order when the paid amount differs', async () => {
@@ -137,7 +161,10 @@ describe('HandlePaymentWebhookUseCase', () => {
 
     await useCase.execute({ providerName: 'wayforpay', payload: {} });
 
-    expect(refund).toHaveBeenCalledWith({ providerReference: REFERENCE, amountMinor: 1000 });
+    expect(refund).toHaveBeenCalledWith({
+      providerReference: REFERENCE,
+      amountMinor: 1000,
+    });
     expect(payment.status).toBe('REFUNDED');
     expect(save).toHaveBeenCalledWith(payment);
     expect(commitReservation).not.toHaveBeenCalled();

@@ -25,8 +25,18 @@ export interface DetailsBlock {
   rows: ReadonlyArray<{ label: string; value: string }>;
 }
 
+export interface ItemsBlock {
+  kind: 'items';
+  rows: ReadonlyArray<{ name: string; meta: string; value: string }>;
+}
+
 export type EmailBlock =
-  ParagraphBlock | CodeBlock | ButtonBlock | NoteBlock | DetailsBlock;
+  | ParagraphBlock
+  | CodeBlock
+  | ButtonBlock
+  | NoteBlock
+  | DetailsBlock
+  | ItemsBlock;
 
 export interface BrandedEmailContent {
   subject: string;
