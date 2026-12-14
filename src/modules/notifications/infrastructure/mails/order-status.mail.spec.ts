@@ -37,4 +37,27 @@ describe('OrderStatusMail', () => {
 
     expect(content.subject).toBe('Замовлення MH-000042 відправлено — M&H');
   });
+
+  it('tells the customer how much is refunded for a cancelled paid order', () => {
+    const content = mail.render({
+      email: 'b@example.com',
+      orderNumber: 'MH-000042',
+      status: 'CANCELLED',
+      refundedMinor: 250000,
+    });
+
+    expect(content.text).toMatch(/повернули 2\s?500,00\s₴/u);
+    expect(content.text).toContain('Повернення');
+  });
+
+  it('says nothing was charged for a cancelled unpaid order', () => {
+    const content = mail.render({
+      email: 'b@example.com',
+      orderNumber: 'MH-000042',
+      status: 'CANCELLED',
+    });
+
+    expect(content.text).toContain('оплата за нього не списувалась');
+    expect(content.text).not.toContain('Повернення');
+  });
 });

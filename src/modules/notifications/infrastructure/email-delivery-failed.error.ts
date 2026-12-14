@@ -1,4 +1,7 @@
-import { DomainError, type DomainErrorKind } from '../../../shared/domain/domain-error.js';
+import {
+  DomainError,
+  type DomainErrorKind,
+} from '../../../shared/domain/domain-error.js';
 
 export class EmailDeliveryFailedError extends DomainError {
   readonly kind: DomainErrorKind = 'unavailable';

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Mailable, MailContent } from '@nestjs/mail';
 import type { OrderStatusNotice } from '../../public/order-status-notifier.port.js';
 import { StoreLinks } from '../links/store-links.js';
+import { formatHryvnias } from '../messages/order-paid.content.js';
 import { orderStatusContent } from '../messages/order-status.content.js';
 import { BrandedEmailLayout } from '../templates/branded-email.layout.js';
 
@@ -18,6 +19,9 @@ export class OrderStatusMail implements Mailable<OrderStatusNotice> {
         orderNumber: notice.orderNumber,
         status: notice.status,
         ordersUrl: this.links.orders,
+        refund: notice.refundedMinor
+          ? formatHryvnias(notice.refundedMinor)
+          : null,
       }),
     );
   }

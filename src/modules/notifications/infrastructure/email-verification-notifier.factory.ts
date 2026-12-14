@@ -8,7 +8,9 @@ import { MailEmailVerificationNotifier } from './mail-email-verification.notifie
 
 export type EmailVerificationNotifierSettings = Pick<
   Env,
-  'MAIL_TEMPLATE_SOURCE' | 'BREVO_API_KEY' | 'BREVO_EMAIL_VERIFICATION_TEMPLATE_ID'
+  | 'MAIL_TEMPLATE_SOURCE'
+  | 'BREVO_API_KEY'
+  | 'BREVO_EMAIL_VERIFICATION_TEMPLATE_ID'
 >;
 
 interface NotifierDependencies {
@@ -25,7 +27,9 @@ const CREATORS: Record<Env['MAIL_TEMPLATE_SOURCE'], NotifierCreator> = {
   local: (_settings, { mailer }) => new MailEmailVerificationNotifier(mailer),
   brevo: (settings, { links }) =>
     new BrevoEmailVerificationNotifier(
-      new BrevoTransactionalEmailClient(required(settings.BREVO_API_KEY, 'BREVO_API_KEY')),
+      new BrevoTransactionalEmailClient(
+        required(settings.BREVO_API_KEY, 'BREVO_API_KEY'),
+      ),
       required(
         settings.BREVO_EMAIL_VERIFICATION_TEMPLATE_ID,
         'BREVO_EMAIL_VERIFICATION_TEMPLATE_ID',

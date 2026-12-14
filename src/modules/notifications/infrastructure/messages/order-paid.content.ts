@@ -15,7 +15,9 @@ export function formatHryvnias(amountMinor: number): string {
   return HRYVNIA.format(amountMinor / 100);
 }
 
-export function orderPaidContent(values: OrderPaidContentValues): BrandedEmailContent {
+export function orderPaidContent(
+  values: OrderPaidContentValues,
+): BrandedEmailContent {
   return {
     subject: `Замовлення ${values.orderNumber} оплачено — M&H`,
     preheader: `Ми отримали оплату ${values.total} за замовлення ${values.orderNumber}.`,

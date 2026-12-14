@@ -5,6 +5,7 @@ export interface OrderStatusContentValues {
   orderNumber: string;
   status: NotifiableOrderStatus;
   ordersUrl: string;
+  refund: string | null;
 }
 
 interface StatusCopy {
@@ -50,10 +51,27 @@ const STATUS_COPY: Record<NotifiableOrderStatus, StatusCopy> = {
   },
 };
 
+function refundCopy(refund: string): StatusCopy {
+  return {
+    ...STATUS_COPY.CANCELLED,
+    preheader: `Замовлення скасовано, ${refund} повертаємо на картку`,
+    paragraph: `Замовлення скасовано, і ми повернули ${refund} на вашу картку. Залежно від банку кошти надійдуть протягом кількох робочих днів.`,
+  };
+}
+
+function copyFor(values: OrderStatusContentValues): StatusCopy {
+  return values.status === 'CANCELLED' && values.refund
+    ? refundCopy(values.refund)
+    : STATUS_COPY[values.status];
+}
+
 export function orderStatusContent(
   values: OrderStatusContentValues,
 ): BrandedEmailContent {
-  const copy = STATUS_COPY[values.status];
+  const copy = copyFor(values);
+  const refundRows = values.refund
+    ? [{ label: 'Повернення', value: values.refund }]
+    : [];
   return {
     subject: `Замовлення ${values.orderNumber} ${copy.subject} — M&H`,
     preheader: `${copy.preheader}: ${values.orderNumber}.`,
@@ -66,6 +84,7 @@ export function orderStatusContent(
         rows: [
           { label: 'Замовлення', value: values.orderNumber },
           { label: 'Статус', value: copy.label },
+          ...refundRows,
         ],
       },
       { kind: 'button', label: 'Мої замовлення', url: values.ordersUrl },

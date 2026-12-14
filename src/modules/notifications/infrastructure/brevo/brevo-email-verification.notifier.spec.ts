@@ -11,7 +11,11 @@ const TEN_MINUTES_MS = 10 * 60_000;
 
 function setup(response: Response) {
   const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(response);
-  const links = new StoreLinks(new ConfigService<Env, true>({ WEB_PUBLIC_URL: 'https://shop.example.com' }));
+  const links = new StoreLinks(
+    new ConfigService<Env, true>({
+      WEB_PUBLIC_URL: 'https://shop.example.com',
+    }),
+  );
   const notifier = new BrevoEmailVerificationNotifier(
     new BrevoTransactionalEmailClient('test-key', fetchFn),
     TEMPLATE_ID,
@@ -28,7 +32,9 @@ const NOTICE = {
 
 describe('BrevoEmailVerificationNotifier', () => {
   it('sends the Brevo template with the code, lifetime and verification link', async () => {
-    const { notifier, fetchFn } = setup(new Response('{"messageId":"m"}', { status: 201 }));
+    const { notifier, fetchFn } = setup(
+      new Response('{"messageId":"m"}', { status: 201 }),
+    );
 
     await notifier.sendVerificationCode(NOTICE);
 
@@ -41,14 +47,17 @@ describe('BrevoEmailVerificationNotifier', () => {
       params: {
         code: '042917',
         expiresInMinutes: 10,
-        verifyUrl: 'https://shop.example.com/verify-email?email=buyer%40example.com',
+        verifyUrl:
+          'https://shop.example.com/verify-email?email=buyer%40example.com',
         storeUrl: 'https://shop.example.com',
       },
     });
   });
 
   it('reports a rejected request as a delivery failure', async () => {
-    const { notifier } = setup(new Response('{"code":"unauthorized"}', { status: 401 }));
+    const { notifier } = setup(
+      new Response('{"code":"unauthorized"}', { status: 401 }),
+    );
 
     await expect(notifier.sendVerificationCode(NOTICE)).rejects.toBeInstanceOf(
       EmailDeliveryFailedError,

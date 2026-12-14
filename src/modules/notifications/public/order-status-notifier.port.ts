@@ -13,6 +13,7 @@ export interface OrderStatusNotice {
   email: string;
   orderNumber: string;
   status: NotifiableOrderStatus;
+  refundedMinor?: number;
 }
 
 export interface OrderStatusNotifier {

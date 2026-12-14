@@ -20,7 +20,8 @@ type MailTransportCreator = (settings: MailTransportSettings) => MailTransport;
 const CREATORS: Record<MailTransportKind, MailTransportCreator> = {
   log: () => new LogMailTransport(),
   memory: () => new InMemoryMailTransport(),
-  file: (settings) => new FileMailTransport({ directory: settings.MAIL_FILE_DIR, log: true }),
+  file: (settings) =>
+    new FileMailTransport({ directory: settings.MAIL_FILE_DIR, log: true }),
   smtp: (settings) => new SmtpTransport({ url: requireSmtpUrl(settings) }),
   ses: (settings) => new SesTransport({ region: settings.AWS_REGION }),
 };

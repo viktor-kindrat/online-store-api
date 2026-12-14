@@ -9,12 +9,19 @@ import { MailEmailVerificationNotifier } from './mail-email-verification.notifie
 
 const dependencies = {
   mailer: {} as Mailer,
-  links: new StoreLinks(new ConfigService<Env, true>({ WEB_PUBLIC_URL: 'https://shop.example.com' })),
+  links: new StoreLinks(
+    new ConfigService<Env, true>({
+      WEB_PUBLIC_URL: 'https://shop.example.com',
+    }),
+  ),
 };
 
 describe('createEmailVerificationNotifier', () => {
   it('renders mails locally by default', () => {
-    const notifier = createEmailVerificationNotifier({ MAIL_TEMPLATE_SOURCE: 'local' }, dependencies);
+    const notifier = createEmailVerificationNotifier(
+      { MAIL_TEMPLATE_SOURCE: 'local' },
+      dependencies,
+    );
 
     expect(notifier).toBeInstanceOf(MailEmailVerificationNotifier);
   });

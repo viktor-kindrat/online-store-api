@@ -11,7 +11,9 @@ export class StoreLinks {
   readonly home: string;
 
   constructor(config: ConfigService<Env, true>) {
-    this.home = config.get('WEB_PUBLIC_URL', { infer: true }).replace(/\/+$/, '');
+    this.home = config
+      .get('WEB_PUBLIC_URL', { infer: true })
+      .replace(/\/+$/, '');
   }
 
   get orders(): string {

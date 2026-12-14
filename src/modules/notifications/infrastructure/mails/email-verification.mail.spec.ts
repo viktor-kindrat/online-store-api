@@ -12,7 +12,11 @@ function render(email = 'buyer+test@example.com') {
   const config = new ConfigService<Env, true>({ WEB_PUBLIC_URL: STORE_URL });
   const links = new StoreLinks(config);
   const mail = new EmailVerificationMail(new BrandedEmailLayout(links), links);
-  return mail.render({ email, code: '042917', expiresAt: new Date(Date.now() + TEN_MINUTES_MS) });
+  return mail.render({
+    email,
+    code: '042917',
+    expiresAt: new Date(Date.now() + TEN_MINUTES_MS),
+  });
 }
 
 describe('EmailVerificationMail', () => {

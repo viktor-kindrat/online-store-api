@@ -9,21 +9,25 @@ function placeholder<TParams>(name: ParamName<TParams>): string {
   return `{{ params.${name} }}`;
 }
 
-export const BREVO_STORE_URL_PLACEHOLDER = placeholder<EmailVerificationParams>('storeUrl');
+export const BREVO_STORE_URL_PLACEHOLDER =
+  placeholder<EmailVerificationParams>('storeUrl');
 
 export interface BrevoTemplateDraft {
   name: string;
   content: MailContent;
 }
 
-export function brevoTemplateDrafts(layout: BrandedEmailLayout): BrevoTemplateDraft[] {
+export function brevoTemplateDrafts(
+  layout: BrandedEmailLayout,
+): BrevoTemplateDraft[] {
   return [
     {
       name: 'email-verification',
       content: layout.render(
         emailVerificationContent({
           code: placeholder<EmailVerificationParams>('code'),
-          expiresInMinutes: placeholder<EmailVerificationParams>('expiresInMinutes'),
+          expiresInMinutes:
+            placeholder<EmailVerificationParams>('expiresInMinutes'),
           verifyUrl: placeholder<EmailVerificationParams>('verifyUrl'),
         }),
       ),

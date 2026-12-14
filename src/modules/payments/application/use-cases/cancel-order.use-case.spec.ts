@@ -3,7 +3,12 @@ import type {
   TransactionContext,
   TransactionManager,
 } from '../../../../shared/application/transaction.js';
-import type { OrderPaymentView, OrdersPort } from '../../../orders/public/index.js';
+import type { UserDirectory } from '../../../identity/public/index.js';
+import type { OrderStatusNotifier } from '../../../notifications/public/index.js';
+import type {
+  OrderPaymentView,
+  OrdersPort,
+} from '../../../orders/public/index.js';
 import { Payment } from '../../domain/entities/payment.js';
 import { OrderNotCancellableError } from '../../domain/errors/order-not-cancellable.error.js';
 import { PaymentRefundFailedError } from '../../domain/errors/payment-refund-failed.error.js';
@@ -19,7 +24,9 @@ const TX = { brand: 'TransactionContext' } as TransactionContext;
 
 function setup(order: OrderPaymentView | null, payment: Payment | null) {
   const orders = {
-    getForPayment: vi.fn<OrdersPort['getForPayment']>().mockResolvedValue(order),
+    getForPayment: vi
+      .fn<OrdersPort['getForPayment']>()
+      .mockResolvedValue(order),
     markPaid: vi.fn<OrdersPort['markPaid']>(),
     cancel: vi.fn<OrdersPort['cancel']>().mockResolvedValue(undefined),
   };
@@ -28,9 +35,12 @@ function setup(order: OrderPaymentView | null, payment: Payment | null) {
     findByOrderIdWithin: vi
       .fn<PaymentRepository['findByOrderIdWithin']>()
       .mockResolvedValue(payment),
-    findByProviderReference: vi.fn<PaymentRepository['findByProviderReference']>(),
+    findByProviderReference:
+      vi.fn<PaymentRepository['findByProviderReference']>(),
     save: vi.fn<PaymentRepository['save']>(),
-    saveWithin: vi.fn<PaymentRepository['saveWithin']>().mockResolvedValue(undefined),
+    saveWithin: vi
+      .fn<PaymentRepository['saveWithin']>()
+      .mockResolvedValue(undefined),
   };
   const provider = {
     name: 'mock',
@@ -50,11 +60,34 @@ function setup(order: OrderPaymentView | null, payment: Payment | null) {
       return result;
     },
   };
-  const useCase = new CancelOrderUseCase(orders, payments, factory, transactions);
-  return { useCase, orders, payments, provider, commits };
+  const users = {
+    findContact: vi.fn<UserDirectory['findContact']>().mockResolvedValue({
+      id: 'customer-1',
+      email: 'buyer@example.com',
+      emailVerified: true,
+      registeredAt: new Date(),
+    }),
+    searchCustomers: vi.fn<UserDirectory['searchCustomers']>(),
+  };
+  const notifier = {
+    sendOrderStatus: vi
+      .fn<OrderStatusNotifier['sendOrderStatus']>()
+      .mockResolvedValue(),
+  };
+  const useCase = new CancelOrderUseCase(
+    orders,
+    payments,
+    factory,
+    transactions,
+    users,
+    notifier,
+  );
+  return { useCase, orders, payments, provider, commits, notifier };
 }
 
-function orderView(overrides: Partial<OrderPaymentView> = {}): OrderPaymentView {
+function orderView(
+  overrides: Partial<OrderPaymentView> = {},
+): OrderPaymentView {
   return {
     id: 'order-1',
     number: 'MH-000001',
@@ -84,7 +117,11 @@ describe('CancelOrderUseCase', () => {
 
     const result = await useCase.execute(command);
 
-    expect(result).toEqual({ orderId: 'order-1', status: 'CANCELLED', refundedMinor: 0 });
+    expect(result).toEqual({
+      orderId: 'order-1',
+      status: 'CANCELLED',
+      refundedMinor: 0,
+    });
     expect(provider.refund).not.toHaveBeenCalled();
     expect(payments.saveWithin).not.toHaveBeenCalled();
     expect(orders.cancel).toHaveBeenCalledWith('order-1', TX);
@@ -118,7 +155,9 @@ describe('CancelOrderUseCase', () => {
     );
     provider.refund.mockRejectedValue(new PaymentRefundFailedError());
 
-    await expect(useCase.execute(command)).rejects.toThrow(PaymentRefundFailedError);
+    await expect(useCase.execute(command)).rejects.toThrow(
+      PaymentRefundFailedError,
+    );
     expect(commits.count).toBe(0);
     expect(payments.saveWithin).not.toHaveBeenCalled();
     expect(payment.status).toBe('SUCCEEDED');
@@ -130,14 +169,55 @@ describe('CancelOrderUseCase', () => {
       capturedPayment(),
     );
 
-    await expect(useCase.execute(command)).rejects.toThrow(OrderNotCancellableError);
+    await expect(useCase.execute(command)).rejects.toThrow(
+      OrderNotCancellableError,
+    );
     expect(provider.refund).not.toHaveBeenCalled();
     expect(orders.cancel).not.toHaveBeenCalled();
+  });
+
+  it('emails the customer about the cancellation and the refund', async () => {
+    const { useCase, notifier } = setup(
+      orderView({ status: 'PAID' }),
+      capturedPayment(),
+    );
+
+    await useCase.execute(command);
+
+    expect(notifier.sendOrderStatus).toHaveBeenCalledWith({
+      email: 'buyer@example.com',
+      orderNumber: 'MH-000001',
+      status: 'CANCELLED',
+      refundedMinor: 15000,
+    });
+  });
+
+  it('keeps the cancellation when the email cannot be sent', async () => {
+    const { useCase, notifier } = setup(orderView(), null);
+    notifier.sendOrderStatus.mockRejectedValue(new Error('down'));
+
+    await expect(useCase.execute(command)).resolves.toMatchObject({
+      status: 'CANCELLED',
+    });
+  });
+
+  it('does not email when the cancellation is rejected', async () => {
+    const { useCase, notifier } = setup(
+      orderView({ status: 'SHIPPED', cancellable: false }),
+      capturedPayment(),
+    );
+
+    await expect(useCase.execute(command)).rejects.toThrow(
+      OrderNotCancellableError,
+    );
+    expect(notifier.sendOrderStatus).not.toHaveBeenCalled();
   });
 
   it("hides another customer's order", async () => {
     const { useCase } = setup(orderView({ customerId: 'someone-else' }), null);
 
-    await expect(useCase.execute(command)).rejects.toThrow(PaymentTargetNotFoundError);
+    await expect(useCase.execute(command)).rejects.toThrow(
+      PaymentTargetNotFoundError,
+    );
   });
 });

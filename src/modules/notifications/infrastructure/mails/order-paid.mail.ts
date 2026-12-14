@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import type { Mailable, MailContent } from '@nestjs/mail';
 import type { OrderPaidNotice } from '../../public/order-paid-notifier.port.js';
 import { StoreLinks } from '../links/store-links.js';
-import { formatHryvnias, orderPaidContent } from '../messages/order-paid.content.js';
+import {
+  formatHryvnias,
+  orderPaidContent,
+} from '../messages/order-paid.content.js';
 import { BrandedEmailLayout } from '../templates/branded-email.layout.js';
 
 @Injectable()

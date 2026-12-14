@@ -8,7 +8,9 @@ interface BlockRenderer<TBlock extends EmailBlock> {
 }
 
 type BlockRenderers = {
-  [Kind in EmailBlock['kind']]: BlockRenderer<Extract<EmailBlock, { kind: Kind }>>;
+  [Kind in EmailBlock['kind']]: BlockRenderer<
+    Extract<EmailBlock, { kind: Kind }>
+  >;
 };
 
 const PARAGRAPH_STYLE = `margin:0 0 16px;font-family:${BRAND.fonts.body};font-size:15px;line-height:24px;color:${BRAND.colors.foreground};`;
@@ -25,16 +27,24 @@ const RENDERERS: BlockRenderers = {
     text: (block) => block.text,
   },
   code: {
-    html: (block) => html`<div style="margin:8px 0 24px;text-align:center;">
-      <p style="${CAPTION_STYLE}">${block.caption}</p>
-      <span style="${CODE_STYLE}">${block.value}</span>
-    </div>`,
+    html: (block) =>
+      html`<div style="margin:8px 0 24px;text-align:center;">
+        <p style="${CAPTION_STYLE}">${block.caption}</p>
+        <span style="${CODE_STYLE}">${block.value}</span>
+      </div>`,
     text: (block) => `${block.caption}: ${block.value}`,
   },
   button: {
-    html: (block) => html`<div style="margin:8px 0 24px;text-align:center;">
-      <a href="${block.url}" style="${BUTTON_STYLE}" target="_blank" rel="noopener">${block.label}</a>
-    </div>`,
+    html: (block) =>
+      html`<div style="margin:8px 0 24px;text-align:center;">
+        <a
+          href="${block.url}"
+          style="${BUTTON_STYLE}"
+          target="_blank"
+          rel="noopener"
+          >${block.label}</a
+        >
+      </div>`,
     text: (block) => `${block.label}: ${block.url}`,
   },
   note: {
@@ -42,19 +52,30 @@ const RENDERERS: BlockRenderers = {
     text: (block) => block.text,
   },
   details: {
-    html: (block) => html`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;border-collapse:collapse;">
-      ${block.rows.map(
-        (row) => html`<tr>
-          <td style="${DETAIL_LABEL_STYLE}">${row.label}</td>
-          <td style="${DETAIL_VALUE_STYLE}">${row.value}</td>
-        </tr>`,
-      )}
-    </table>`,
-    text: (block) => block.rows.map((row) => `${row.label}: ${row.value}`).join('\n'),
+    html: (block) =>
+      html`<table
+        role="presentation"
+        width="100%"
+        cellpadding="0"
+        cellspacing="0"
+        style="margin:0 0 24px;border-collapse:collapse;"
+      >
+        ${block.rows.map(
+          (row) =>
+            html`<tr>
+              <td style="${DETAIL_LABEL_STYLE}">${row.label}</td>
+              <td style="${DETAIL_VALUE_STYLE}">${row.value}</td>
+            </tr>`,
+        )}
+      </table>`,
+    text: (block) =>
+      block.rows.map((row) => `${row.label}: ${row.value}`).join('\n'),
   },
 };
 
-function rendererFor<TBlock extends EmailBlock>(block: TBlock): BlockRenderer<TBlock> {
+function rendererFor<TBlock extends EmailBlock>(
+  block: TBlock,
+): BlockRenderer<TBlock> {
   return RENDERERS[block.kind] as unknown as BlockRenderer<TBlock>;
 }
 
