@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 import type { UserAccount } from '../../domain/entities/user-account.js';
+import { EmailAlreadyRegisteredError } from '../../domain/errors/email-already-registered.error.js';
 import { containsPattern } from '../../../../shared/infrastructure/like-pattern.js';
 import type {
   RegisteredUserAccount,
@@ -14,6 +15,8 @@ import {
   toUserAccountDomain,
   toUserAccountOrm,
 } from './user-account.mapper.js';
+
+const UNIQUE_VIOLATION = '23505';
 
 @Injectable()
 export class TypeOrmUserAccountRepository implements UserAccountRepository {
@@ -56,8 +59,19 @@ export class TypeOrmUserAccountRepository implements UserAccountRepository {
   }
 
   async save(user: UserAccount): Promise<void> {
-    await this.repository.save(toUserAccountOrm(user));
+    try {
+      await this.repository.save(toUserAccountOrm(user));
+    } catch (error) {
+      throw isUniqueViolation(error) ? new EmailAlreadyRegisteredError() : error;
+    }
   }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof QueryFailedError &&
+    (error.driverError as { code?: string }).code === UNIQUE_VIOLATION
+  );
 }
 
 function toRegisteredAccount(row: UserAccountOrmEntity): RegisteredUserAccount {

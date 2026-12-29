@@ -1,4 +1,9 @@
 export {
+  EMAIL_CHANGE_NOTIFIER,
+  type EmailChangeCodeNotice,
+  type EmailChangeNotifier,
+} from './email-change-notifier.port.js';
+export {
   EMAIL_VERIFICATION_NOTIFIER,
   type EmailVerificationCodeNotice,
   type EmailVerificationNotifier,

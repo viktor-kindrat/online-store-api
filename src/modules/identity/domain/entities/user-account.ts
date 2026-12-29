@@ -26,6 +26,10 @@ export class UserAccount {
     return new UserAccount(this.id, this.email, passwordHash, this.role, null);
   }
 
+  changeEmail(verifiedEmail: string, now: Date): UserAccount {
+    return new UserAccount(this.id, verifiedEmail, this.passwordHash, this.role, now);
+  }
+
   verifyEmail(now: Date): UserAccount {
     return new UserAccount(this.id, this.email, this.passwordHash, this.role, now);
   }

@@ -96,10 +96,43 @@ describe('Email verification (e2e)', () => {
     expect(cookieHeader(response).some((cookie) => cookie.startsWith('access_token='))).toBe(true);
   });
 
+  it('changes the email only after the code from the new address is confirmed', async () => {
+    const newEmail = 'changed@example.com';
+    const agent = request.agent(server());
+    await agent.post('/api/v1/auth/login').send({ email: EMAIL, password: PASSWORD }).expect(200);
+    const csrf = await agent.get('/api/v1/auth/csrf').expect(200);
+    const csrfToken = (csrf.body as { csrfToken: string }).csrfToken;
+    const post = (path: string, body: object): request.Test =>
+      agent.post(`/api/v1/auth/email-change/${path}`).set('X-CSRF-Token', csrfToken).send(body);
+
+    await request(server())
+      .post('/api/v1/auth/email-change/code')
+      .send({ newEmail })
+      .expect(401);
+    await post('code', { newEmail }).expect(202);
+    const before = await agent.get('/api/v1/auth/me').expect(200);
+    expect(before.body).toMatchObject({ email: EMAIL });
+
+    const code = latestVerificationCode(app, newEmail);
+    await post('confirm', { code: code === '000000' ? '111111' : '000000' }).expect(400);
+    await post('confirm', { code }).expect(200);
+    const after = await agent.get('/api/v1/auth/me').expect(200);
+    expect(after.body).toMatchObject({ email: newEmail, emailVerified: true });
+
+    await request(server())
+      .post('/api/v1/auth/login')
+      .send({ email: EMAIL, password: PASSWORD })
+      .expect(401);
+    await request(server())
+      .post('/api/v1/auth/login')
+      .send({ email: newEmail, password: PASSWORD })
+      .expect(200);
+  });
+
   it('refuses to send a code to an already verified account', async () => {
     await request(server())
       .post('/api/v1/auth/email-verification/code')
-      .send({ email: EMAIL })
+      .send({ email: 'changed@example.com' })
       .expect(409);
   });
 });
