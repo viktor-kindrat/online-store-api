@@ -733,10 +733,10 @@ function adminPassword(): string {
 
 async function seedAdmin(): Promise<void> {
   const users = AppDataSource.getRepository(UserAccountOrmEntity);
-  const email = (process.env.ADMIN_EMAIL ?? 'admin@example.com').toLowerCase();
-  if (await users.findOne({ where: { email } })) {
+  if (await users.existsBy({ role: 'ADMIN' })) {
     return;
   }
+  const email = (process.env.ADMIN_EMAIL ?? 'admin@example.com').toLowerCase();
   const admin = new UserAccountOrmEntity();
   admin.id = randomUUID();
   admin.email = email;
