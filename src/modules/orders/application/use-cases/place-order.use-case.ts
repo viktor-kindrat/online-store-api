@@ -44,6 +44,7 @@ import {
   type OrderRepository,
 } from '../ports/order.repository.port.js';
 import { toOrderView, type OrderView } from '../results/order-view.js';
+import { OrderMediaUrlNormalizer } from '../services/order-media-url.normalizer.js';
 
 export interface PlaceOrderCommand {
   customerId: string;
@@ -66,6 +67,7 @@ export class PlaceOrderUseCase {
     @Inject(TRANSACTION_MANAGER)
     private readonly transactions: TransactionManager,
     private readonly deliveryFees: DeliveryFeeResolver,
+    private readonly media: OrderMediaUrlNormalizer,
   ) {}
 
   async execute(command: PlaceOrderCommand): Promise<OrderView> {
@@ -142,6 +144,6 @@ export class PlaceOrderUseCase {
       await this.cartWriter.clear(command.customerId, tx);
     });
 
-    return toOrderView(order);
+    return toOrderView(order, this.media);
   }
 }

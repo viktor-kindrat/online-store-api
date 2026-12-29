@@ -20,6 +20,7 @@ import {
   type OrderRepository,
 } from '../ports/order.repository.port.js';
 import { toOrderView, type OrderView } from '../results/order-view.js';
+import { OrderMediaUrlNormalizer } from '../services/order-media-url.normalizer.js';
 
 export interface ChangeOrderStatusCommand {
   orderId: string;
@@ -35,6 +36,7 @@ export class ChangeOrderStatusUseCase {
     @Inject(TRANSACTION_MANAGER)
     private readonly transactions: TransactionManager,
     private readonly notifications: OrderStatusNotificationService,
+    private readonly media: OrderMediaUrlNormalizer,
   ) {}
 
   async execute(command: ChangeOrderStatusCommand): Promise<OrderView> {
@@ -59,6 +61,6 @@ export class ChangeOrderStatusUseCase {
       return locked;
     });
     await this.notifications.notifyCustomer(order);
-    return toOrderView(order);
+    return toOrderView(order, this.media);
   }
 }

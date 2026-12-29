@@ -5,6 +5,7 @@ import {
   type OrderRepository,
 } from '../ports/order.repository.port.js';
 import { toOrderView, type OrderView } from '../results/order-view.js';
+import { OrderMediaUrlNormalizer } from '../services/order-media-url.normalizer.js';
 
 export interface GetOrderQuery {
   customerId: string;
@@ -15,6 +16,7 @@ export interface GetOrderQuery {
 export class GetOrderUseCase {
   constructor(
     @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
+    private readonly media: OrderMediaUrlNormalizer,
   ) {}
 
   async execute(query: GetOrderQuery): Promise<OrderView> {
@@ -22,6 +24,6 @@ export class GetOrderUseCase {
     if (!order || order.customerId !== query.customerId) {
       throw new OrderNotFoundError();
     }
-    return toOrderView(order);
+    return toOrderView(order, this.media);
   }
 }

@@ -12,6 +12,7 @@ import { DELIVERY_METHOD_REPOSITORY } from './application/ports/delivery-method.
 import { ORDER_REPOSITORY } from './application/ports/order.repository.port.js';
 import { DeliveryFeeResolver } from './application/services/delivery-fee.resolver.js';
 import { OrdersPaymentFacade } from './application/services/orders-payment.facade.js';
+import { OrderMediaUrlNormalizer } from './application/services/order-media-url.normalizer.js';
 import { OrderStatusNotificationService } from './application/services/order-status-notification.service.js';
 import { ChangeOrderStatusUseCase } from './application/use-cases/change-order-status.use-case.js';
 import { ExpireReservationsUseCase } from './application/use-cases/expire-reservations.use-case.js';
@@ -69,6 +70,7 @@ import { OrdersController } from './presentation/http/orders.controller.js';
     ReservationExpiryScheduler,
     OrdersPaymentFacade,
     OrderStatusNotificationService,
+    OrderMediaUrlNormalizer,
     DeliveryFeeResolver,
     ListDeliveryMethodsUseCase,
     UpdateDeliveryMethodUseCase,

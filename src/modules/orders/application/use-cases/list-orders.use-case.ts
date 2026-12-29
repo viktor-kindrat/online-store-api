@@ -6,6 +6,7 @@ import {
 } from '../ports/order.repository.port.js';
 import type { OrderListResponse } from '../results/order-list-views.js';
 import { toOrderView } from '../results/order-view.js';
+import { OrderMediaUrlNormalizer } from '../services/order-media-url.normalizer.js';
 
 export interface ListOrdersQuery {
   customerId: string;
@@ -17,12 +18,13 @@ export interface ListOrdersQuery {
 export class ListOrdersUseCase {
   constructor(
     @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
+    private readonly media: OrderMediaUrlNormalizer,
   ) {}
 
   async execute(query: ListOrdersQuery): Promise<OrderListResponse> {
     const { orders, total } = await this.orders.search(query);
     return buildPaginatedResult(
-      orders.map(toOrderView),
+      orders.map((order) => toOrderView(order, this.media)),
       total,
       query.page,
       query.limit,

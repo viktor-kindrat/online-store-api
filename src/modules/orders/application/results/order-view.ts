@@ -2,6 +2,7 @@ import type { Order } from '../../domain/entities/order.js';
 import type { DeliveryMethodCode } from '../../domain/delivery-method.js';
 import type { OrderStatus } from '../../domain/order-status.js';
 import type { ShippingAddress } from '../../domain/shipping-address.js';
+import type { OrderMediaUrlNormalizer } from '../services/order-media-url.normalizer.js';
 
 export class OrderItemView {
   productId: string;
@@ -28,7 +29,10 @@ export class OrderView {
   createdAt: string;
 }
 
-export function toOrderView(order: Order): OrderView {
+export function toOrderView(
+  order: Order,
+  media: OrderMediaUrlNormalizer,
+): OrderView {
   return {
     id: order.id,
     number: order.number.toString(),
@@ -47,7 +51,7 @@ export function toOrderView(order: Order): OrderView {
       unitPriceMinor: item.unitPriceMinor,
       quantity: item.quantity,
       lineTotalMinor: item.lineTotalMinor,
-      imageUrl: item.imageUrl,
+      imageUrl: media.resolve(item.imageUrl),
     })),
     createdAt: order.createdAt.toISOString(),
   };
