@@ -2,7 +2,7 @@
 
 Backend курсового проєкту «Інтернет-магазин» (варіант 13). Це модульний моноліт на NestJS 12 і TypeScript (ESM), з TypeORM і PostgreSQL. Клієнт живе в окремому репозиторії `online-store-web`.
 
-- Продакшн: https://mh.khvis.dev (API — `/api/v1`, Swagger — `/docs`)
+- Продакшн: https://mh.khvis.dev (API — `/api/v1`). Swagger UI (`/docs`) вмикається лише поза продакшном.
 - Специфікація OpenAPI: [`openapi.json`](openapi.json) (оновлення: `pnpm openapi:export`)
 
 ## Архітектура
@@ -22,7 +22,7 @@ Backend курсового проєкту «Інтернет-магазин» (�
 | `reporting` | Звіти: виручка, продажі за категоріями, топ товарів |
 | `notifications` | Листи: код підтвердження, оплачене замовлення |
 
-У кожному модулі чотири шари: `domain`, `application`, `infrastructure` і `presentation`. Інші модулі бачать лише його `public/` (порти й DTO) та `<module>.module.ts`. Спільне ядро лежить у `src/shared`, технічна інфраструктура (БД, конфігурація, логування, сховище, rate limit) — у `src/infrastructure`.
+Модулі мають до чотирьох шарів: `domain`, `application`, `infrastructure` і `presentation` (`reporting` лише читає дані й не має доменного шару, `notifications` містить тільки адаптери листів). Інші модулі бачать лише `public/` модуля (порти й DTO) та `<module>.module.ts`; `public/` є лише в модулів, якими користуються інші. Виняток — `reporting`: для звітів він читає таблиці інших модулів агрегуючими SQL-запитами. Спільне ядро лежить у `src/shared`, технічна інфраструктура (БД, конфігурація, логування, сховище, rate limit) — у `src/infrastructure`.
 
 Межі перевіряє архітектурний тест `test/architecture/module-boundaries.spec.ts`. Він падає, якщо:
 
@@ -35,14 +35,16 @@ Backend курсового проєкту «Інтернет-магазин» (�
 | Патерн | Де | Навіщо |
 | --- | --- | --- |
 | Strategy | `promotions/domain/strategies` (`DiscountCalculator`, `PercentageDiscountStrategy`, `FixedDiscountStrategy`) | Тип знижки обирається під час виконання без розгалужень у сценаріях |
-| Factory Method | `payments/infrastructure/providers` (`PaymentProviderCreator` → `MockPaymentProviderCreator`, `WayForPayProviderCreator`) | Створення провайдера інкапсульоване в підкласі творця; шаблонна операція `startPayment` спільна для всіх |
-| Adapter | `MockPaymentProvider`, `WayForPayPaymentProvider` за портом `PaymentProvider` | Ізолює домен від протоколу конкретного платіжного шлюзу |
-| Observer | `payments/application/events` (`OrderPaidPublisher`, `NotificationObserver`, `SalesAuditObserver`) | Реакції на оплату (лист, аудит) підключаються без зміни сценарію оплати |
+| Factory Method | `payments/infrastructure/providers` (`PaymentProviderCreator` → `MockPaymentProviderCreator`, `WayForPayProviderCreator`) | Створення провайдера інкапсульоване в підкласі творця; `DefaultPaymentProviderFactory` обирає творця за назвою провайдера |
+| Template Method | `PaymentProviderCreator.startPayment()` | Спільний алгоритм запуску оплати; змінний крок — лише `createProvider()` |
+| Adapter | `WayForPayPaymentProvider`, `MockPaymentProvider` за портом `PaymentProvider`; `S3StorageAdapter`, `RedisCacheStore`, `BrevoOrderPaidNotifier`, `MailOrderPaidNotifier` та ін. | Ізолює домен від протоколів зовнішніх сервісів |
+| Observer | `payments/application/events` (`OrderPaidPublisher`, `NotificationObserver`, `SalesAuditObserver`); `CatalogChangedPublisher`, `CacheInvalidationObserver` | Реакції на оплату (лист, запис у лог) та інвалідація кешу каталогу підключаються без зміни сценаріїв |
+| Facade | `OrdersPaymentFacade`, `PromotionsFacade`, `UserDirectoryFacade` за портами з `public/` | Простий інтерфейс до підсистеми іншого модуля |
 
 ## Надійність і безпека
 
 - **Склад.** Резервування та списання атомарні. Двоє покупців, які одночасно беруть останню одиницю, отримують одне замовлення і одну відповідь 409. Неоплачені резерви скасовує планувальник; він працює лише на одному екземплярі завдяки advisory lock PostgreSQL.
-- **Ідемпотентність.** `POST /orders` і `POST /orders/:id/payments` приймають заголовок `Idempotency-Key`. Ключ захоплюється до виконання запиту, тож паралельний дубль отримує 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Невдалий запит звільняє ключ.
+- **Ідемпотентність.** `POST /orders`, `POST /orders/:id/payments`, `POST /orders/:id/cancellation` і `POST /admin/orders/:id/cancellation` приймають заголовок `Idempotency-Key`. Ключ захоплюється до виконання запиту, тож паралельний дубль отримує 409 `IDEMPOTENCY_REQUEST_IN_PROGRESS`. Невдалий запит звільняє ключ.
 - **Промокоди.** Використання резервується під блокуванням рядка, підтверджується після оплати і звільняється при скасуванні чи протермінуванні.
 - **Платежі.** Підпис WayForPay порівнюється за сталий час. Перевіряються мерчант, валюта (UAH) і сума. Повторний або паралельний вебхук не проводить оплату вдруге.
 - **HTTP.** helmet (CSP, HSTS у продакшні), CORS лише для вітрини, перевірка `Origin` для `/auth/*` і CSRF-токен для cookie-сесії. Rate limit — 120 запитів/хв на IP, лічильник у Redis, спільний для екземплярів.
@@ -65,10 +67,11 @@ pnpm seed
 pnpm start:dev
 ```
 
-- `cp .env.example .env`: змініть `DATABASE_PORT`, якщо 5432 зайнятий.
-- `pnpm db:up` запускає PostgreSQL у docker compose.
+- `cp .env.example .env`: задайте `DATABASE_PORT=5433`, бо на цьому порту тестову БД шукають e2e-тести (`vitest.config.e2e.ts`). Вітрина в режимі розробки працює на http://localhost:3001, тому цю адресу треба вказати в `CORS_ORIGIN` і `WEB_PUBLIC_URL`.
+- `pnpm db:up` запускає PostgreSQL у docker compose на порту з `DATABASE_PORT`.
 - `pnpm seed` створює адміністратора, демо-каталог і промокод `WELCOME10`.
 - `pnpm start:dev` запускає API на http://localhost:3000/api/v1, Swagger — на `/docs`.
+- За замовчуванням `MAIL_TRANSPORT=log`, тому код підтвердження email з'являється в лозі API.
 
 Перевірка стану: `GET /api/v1/health`.
 
@@ -84,7 +87,7 @@ pnpm test:e2e
 - `tsc`: строгі прапорці з розділу 10.1 ТЗ.
 - `pnpm lint`: oxlint з type-aware правилами; `no-explicit-any` — помилка.
 - `pnpm test`: unit-тести і архітектурний тест меж модулів.
-- `pnpm test:e2e`: наскрізні сценарії на окремій БД `online_store_test`.
+- `pnpm test:e2e`: наскрізні сценарії на окремій БД `online_store_test`, яку команда створює сама.
 
 Той самий набір запускає CI перед кожним деплоєм.
 
@@ -98,13 +101,25 @@ pnpm migration:revert
 
 ### Увесь стек у Docker
 
-Потрібен репозиторій `../online-store-web` поруч.
+Потрібні лише Git і Docker. API разом із PostgreSQL і Redis запускається з готового образу з GHCR. Образ вітрини в GHCR зібраний з адресою продакшн-API (`NEXT_PUBLIC_API_URL` вбудовується під час збирання), тому сервіс `web` з `docker-compose.full.yml` локально не запускають. Натомість вітрину збирають заново з адресою локального API:
 
 ```bash
-docker compose -f docker-compose.full.yml up --build
+git clone https://github.com/viktor-kindrat/online-store-web.git ../online-store-web
+docker compose -f docker-compose.full.yml up -d api
+cd ../online-store-web
+docker build -t online-store-web:local \
+  --build-arg NEXT_PUBLIC_API_URL=http://localhost:8081/api/v1 .
+docker run -d -p 8080:3000 \
+  --add-host=host.docker.internal:host-gateway \
+  -e API_INTERNAL_URL=http://host.docker.internal:8081/api/v1 \
+  online-store-web:local
 ```
 
-Вітрина — http://localhost:8080, API — http://localhost:8081/api/v1. Міграції та seed запускаються автоматично під час старту контейнера API. Контейнер працює від користувача `node`.
+Вітрина — http://localhost:8080, API — http://localhost:8081/api/v1, Swagger — http://localhost:8081/docs.
+
+- Міграції та seed запускаються автоматично під час старту контейнера API. Дані адміністратора задано змінними `ADMIN_EMAIL` і `ADMIN_PASSWORD` у `docker-compose.full.yml`.
+- Листи пишуться в лог: код підтвердження email видно в `docker compose -f docker-compose.full.yml logs api`.
+- Контейнер API працює від користувача `node`.
 
 ## Конфігурація
 
@@ -130,7 +145,7 @@ docker compose -f docker-compose.full.yml up --build
 - повторне надсилання можливе через 60 секунд, не більше 5 листів на годину;
 - для одного коду дозволено 5 помилкових спроб.
 
-Сесія видається лише після `POST /auth/email-verification/confirm`, а оформити замовлення можна тільки з підтвердженим email. Після оплати покупець отримує лист «Замовлення MH-… оплачено».
+Сесія видається лише після `POST /auth/email-verification/confirm`, а оформити замовлення можна тільки з підтвердженим email. Після оплати покупець отримує лист-квитанцію «Замовлення MH-… оплачено» з переліком товарів, а після переведення в обробку, відправлення, доставки чи скасування — лист про новий статус (у листі про скасування оплаченого замовлення вказано суму повернення). Листи про замовлення надсилаються після фіксації транзакції; збій пошти лише логується.
 
 `MAIL_TRANSPORT` задає спосіб доставки:
 
@@ -169,7 +184,7 @@ Push у `main` запускає GitHub Actions (`.github/workflows/deploy.yml`):
 | 9 модулів (`identity` … `reporting`) | 10 модулів: доданий `notifications` | Листи (код підтвердження, оплата) мають окремі адаптери й шаблони і не належать жодному доменному модулю |
 | `infrastructure/logging` | nestjs-pino (pino-http) | Готові JSON-логи з кореляцією за request id і маскуванням чутливих заголовків |
 | `SandboxPaymentProvider` | `WayForPayPaymentProvider` (реальний шлюз), `MockPaymentProvider` локально | Перевірка на справжньому провайдері; патерн Factory Method збережено |
-| Email-сповіщення — P2 | Підтвердження email і лист про оплату реалізовані | Підтвердження email захищає від реєстрацій на чужі адреси |
+| Email-сповіщення — P2 | Підтвердження email, квитанція про оплату та листи про зміну статусу реалізовані | Підтвердження email захищає від реєстрацій на чужі адреси |
 | `test/{e2e,integration,architecture}` | e2e у `test/`, архітектурний тест у `test/architecture`, unit-тести поруч із кодом | Конвенція NestJS і Vitest |
 
 ### Відомі обмеження
