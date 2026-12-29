@@ -10,9 +10,10 @@ export class PlaceOrderRequestDto {
   @IsIn([...DELIVERY_METHOD_CODES])
   deliveryMethod!: DeliveryMethodCode;
 
+  @IsOptional()
   @ValidateNested()
   @Type(() => ShippingAddressDto)
-  shippingAddress!: ShippingAddressDto;
+  shippingAddress: ShippingAddressDto = {};
 
   @IsOptional()
   @IsString()

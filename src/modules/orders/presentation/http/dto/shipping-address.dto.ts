@@ -1,18 +1,23 @@
-import { IsString, MaxLength, MinLength } from 'class-validator';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class ShippingAddressDto {
+  @IsOptional()
   @IsString()
-  @MinLength(1)
   @MaxLength(120)
-  city!: string;
+  city?: string;
 
+  @IsOptional()
   @IsString()
-  @MinLength(1)
   @MaxLength(200)
-  street!: string;
+  street?: string;
 
+  @IsOptional()
   @IsString()
-  @MinLength(1)
   @MaxLength(20)
-  postalCode!: string;
+  postalCode?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  branch?: string;
 }

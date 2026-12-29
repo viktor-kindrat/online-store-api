@@ -32,6 +32,10 @@ import { ProductUnavailableError } from '../../domain/errors/product-unavailable
 import { assertItemQuantityWithinLimit } from '../../domain/order-limits.js';
 import type { ShippingAddress } from '../../domain/shipping-address.js';
 import {
+  assertShippingAddressForMethod,
+  shippingAddressForMethod,
+} from '../../domain/shipping-address-requirements.js';
+import {
   ORDER_NUMBER_GENERATOR,
   type OrderNumberGenerator,
 } from '../ports/order-number.generator.port.js';
@@ -44,7 +48,7 @@ import { toOrderView, type OrderView } from '../results/order-view.js';
 export interface PlaceOrderCommand {
   customerId: string;
   deliveryMethod: DeliveryMethodCode;
-  shippingAddress: ShippingAddress;
+  shippingAddress?: ShippingAddress;
   promoCode?: string;
 }
 
@@ -69,6 +73,13 @@ export class PlaceOrderUseCase {
     if (lines.length === 0) {
       throw new EmptyCartError();
     }
+
+    const providedAddress = command.shippingAddress ?? {};
+    assertShippingAddressForMethod(command.deliveryMethod, providedAddress);
+    const shippingAddress = shippingAddressForMethod(
+      command.deliveryMethod,
+      providedAddress,
+    );
 
     const items: OrderItem[] = [];
     let subtotalMinor = 0;
@@ -113,7 +124,7 @@ export class PlaceOrderUseCase {
       discountMinor,
       deliveryMethod: command.deliveryMethod,
       deliveryFeeMinor: await this.deliveryFees.feeFor(command.deliveryMethod),
-      shippingAddress: command.shippingAddress,
+      shippingAddress,
       promotionId,
     });
 

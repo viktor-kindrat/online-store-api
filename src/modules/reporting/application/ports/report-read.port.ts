@@ -6,6 +6,9 @@ export interface ReportPeriod {
 }
 
 export interface RevenueTotals {
+  itemsMinor: number;
+  discountMinor: number;
+  deliveryMinor: number;
   totalMinor: number;
   orderCount: number;
 }

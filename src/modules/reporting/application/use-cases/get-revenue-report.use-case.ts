@@ -21,6 +21,9 @@ export class GetRevenueReportUseCase {
     return {
       from: period.from.toISOString(),
       to: period.to.toISOString(),
+      itemsMinor: totals.itemsMinor,
+      discountMinor: totals.discountMinor,
+      deliveryMinor: totals.deliveryMinor,
       totalMinor: totals.totalMinor,
       orderCount: totals.orderCount,
     };

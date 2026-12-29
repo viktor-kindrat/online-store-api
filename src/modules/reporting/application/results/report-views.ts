@@ -1,6 +1,9 @@
 export class RevenueReportView {
   from: string;
   to: string;
+  itemsMinor: number;
+  discountMinor: number;
+  deliveryMinor: number;
   totalMinor: number;
   orderCount: number;
 }

@@ -10,6 +10,9 @@ import type {
 } from '../application/ports/report-read.port.js';
 
 interface RevenueQueryRow {
+  itemsMinor: string;
+  discountMinor: string;
+  deliveryMinor: string;
   totalMinor: string;
   orderCount: string;
 }
@@ -34,7 +37,10 @@ export class TypeOrmReportRepository implements ReportReadPort {
 
   async getRevenue(period: ReportPeriod): Promise<RevenueTotals> {
     const rows = (await this.dataSource.query(
-      `SELECT COALESCE(SUM(o."totalMinor"::bigint), 0) AS "totalMinor",
+      `SELECT COALESCE(SUM(o."subtotalMinor"::bigint), 0) AS "itemsMinor",
+              COALESCE(SUM(o."discountMinor"::bigint), 0) AS "discountMinor",
+              COALESCE(SUM(o."deliveryFeeMinor"::bigint), 0) AS "deliveryMinor",
+              COALESCE(SUM(o."totalMinor"::bigint), 0) AS "totalMinor",
               COUNT(*) AS "orderCount"
        FROM orders o
        WHERE o.status = ANY($1)
@@ -44,6 +50,9 @@ export class TypeOrmReportRepository implements ReportReadPort {
     )) as RevenueQueryRow[];
     const row = rows[0];
     return {
+      itemsMinor: Number(row?.itemsMinor ?? 0),
+      discountMinor: Number(row?.discountMinor ?? 0),
+      deliveryMinor: Number(row?.deliveryMinor ?? 0),
       totalMinor: Number(row?.totalMinor ?? 0),
       orderCount: Number(row?.orderCount ?? 0),
     };
